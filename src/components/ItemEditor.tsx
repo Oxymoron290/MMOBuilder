@@ -177,6 +177,7 @@ export function ItemEditor() {
 
   const handleRemove = () => {
     dispatch({ type: 'REMOVE_ITEM', frameIndex: selectedFrameIndex });
+    setFormData(createDefaultItem(project.id, selectedFrameIndex));
   };
 
   const handleReset = () => {
