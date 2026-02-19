@@ -204,6 +204,14 @@ export function SpriteGrid() {
     setContextMenu(null);
   };
 
+  const handleDelete = () => {
+    if (contextMenu === null) return;
+    const idx = contextMenu.frameIndex;
+    dispatch({ type: 'REMOVE_ITEM', frameIndex: idx });
+    dispatch({ type: 'CLEAR_DRAFT', frameIndex: idx });
+    setContextMenu(null);
+  };
+
   // Close context menu on click outside
   useEffect(() => {
     const close = () => setContextMenu(null);
@@ -254,6 +262,16 @@ export function SpriteGrid() {
             disabled={!copiedItem}
           >
             Paste{copiedItem ? ` (from #${copiedItem.frameIndex})` : ''}
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={
+              !project.items.some((i) => i.frameIndex === contextMenu.frameIndex) &&
+              !(contextMenu.frameIndex in drafts)
+            }
+            className="btn-danger"
+          >
+            Delete Frame #{contextMenu.frameIndex}
           </button>
         </div>
       )}
