@@ -104,11 +104,13 @@ export function SpriteGrid() {
       const fi = Number(frameIdxStr);
       const col = fi % columns;
       const row = Math.floor(fi / columns);
-      const x = col * frameWidth + frameWidth - 14;
-      const y = row * frameHeight + 14;
+      const x = col * frameWidth + frameWidth - 4;
+      const y = row * frameHeight + 12;
       ctx.fillStyle = '#ffcc00';
       ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'right';
       ctx.fillText('*', x, y);
+      ctx.textAlign = 'left';
     }
 
     // Highlight hovered frame

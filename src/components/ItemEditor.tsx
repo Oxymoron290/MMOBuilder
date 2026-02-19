@@ -90,9 +90,17 @@ export function ItemEditor() {
 
   // Save draft of previous frame and load new frame (draft or saved or default)
   useEffect(() => {
-    // Save current form as draft for the previous frame
+    // Save current form as draft for the previous frame only if it differs from saved
     if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex) {
-      dispatch({ type: 'SAVE_DRAFT', frameIndex: prevFrameRef.current, item: formData });
+      const prevSaved = project.items.find((i) => i.frameIndex === prevFrameRef.current);
+      const prevDefault = createDefaultItem(project.id, prevFrameRef.current!);
+      const baseline = prevSaved || prevDefault;
+      const hasChanges = JSON.stringify(formData) !== JSON.stringify(baseline);
+      if (hasChanges) {
+        dispatch({ type: 'SAVE_DRAFT', frameIndex: prevFrameRef.current, item: formData });
+      } else {
+        dispatch({ type: 'CLEAR_DRAFT', frameIndex: prevFrameRef.current });
+      }
     }
     prevFrameRef.current = selectedFrameIndex;
 
