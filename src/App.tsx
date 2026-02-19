@@ -1,15 +1,27 @@
 import React from 'react';
 import { AppProvider, useApp, TabProjectProvider } from './context/ProjectContext';
 import { Toolbar } from './components/Toolbar';
-import { TabBar } from './components/TabBar';
+import { TabBar, GAME_CONFIG_TAB_ID } from './components/TabBar';
 import { SpriteMapLoader } from './components/SpriteMapLoader';
 import { SpriteGrid } from './components/SpriteGrid';
 import { FramePreview } from './components/FramePreview';
 import { ItemEditor } from './components/ItemEditor';
+import { GameConfigEditor } from './components/GameConfigEditor';
 import './styles/app.css';
 
 function TabContent() {
   const { appState } = useApp();
+
+  if (appState.activeTabId === GAME_CONFIG_TAB_ID) {
+    return (
+      <div className="main-layout">
+        <div className="game-config-container">
+          <GameConfigEditor />
+        </div>
+      </div>
+    );
+  }
+
   const activeTab = appState.tabs.find((t) => t.id === appState.activeTabId);
   if (!activeTab) return null;
 

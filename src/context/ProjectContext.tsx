@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { SpriteMapProject, ItemDefinition, createDefaultItem } from '../types';
+import { SpriteMapProject, ItemDefinition, createDefaultItem, GameConfig, createDefaultGameConfig } from '../types';
 
 // ── Per-tab project state (unchanged from before) ──
 
@@ -154,13 +154,20 @@ export interface TabState {
 interface AppState {
   tabs: TabState[];
   activeTabId: string;
+  gameConfig: GameConfig;
+  gameConfigPath: string | null;
+  gameConfigDirty: boolean;
 }
 
 type AppAction =
   | { type: 'ADD_TAB' }
   | { type: 'CLOSE_TAB'; tabId: string }
   | { type: 'SET_ACTIVE_TAB'; tabId: string }
-  | { type: 'TAB_ACTION'; tabId: string; action: ProjectAction };
+  | { type: 'TAB_ACTION'; tabId: string; action: ProjectAction }
+  | { type: 'SET_GAME_CONFIG'; config: GameConfig }
+  | { type: 'UPDATE_GAME_CONFIG'; updates: Partial<GameConfig> }
+  | { type: 'SET_GAME_CONFIG_PATH'; path: string | null }
+  | { type: 'SET_GAME_CONFIG_DIRTY'; dirty: boolean };
 
 let nextTabId = 1;
 function generateTabId(): string {
@@ -184,6 +191,9 @@ const firstTab = createTab();
 const initialAppState: AppState = {
   tabs: [firstTab],
   activeTabId: firstTab.id,
+  gameConfig: createDefaultGameConfig(),
+  gameConfigPath: null,
+  gameConfigDirty: false,
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
@@ -196,7 +206,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
       const remaining = state.tabs.filter((t) => t.id !== action.tabId);
       if (remaining.length === 0) {
         const tab = createTab();
-        return { tabs: [tab], activeTabId: tab.id };
+        return { ...state, tabs: [tab], activeTabId: tab.id };
       }
       let activeTabId = state.activeTabId;
       if (activeTabId === action.tabId) {
@@ -215,6 +225,14 @@ function appReducer(state: AppState, action: AppAction): AppState {
       });
       return { ...state, tabs };
     }
+    case 'SET_GAME_CONFIG':
+      return { ...state, gameConfig: action.config, gameConfigDirty: false };
+    case 'UPDATE_GAME_CONFIG':
+      return { ...state, gameConfig: { ...state.gameConfig, ...action.updates }, gameConfigDirty: true };
+    case 'SET_GAME_CONFIG_PATH':
+      return { ...state, gameConfigPath: action.path };
+    case 'SET_GAME_CONFIG_DIRTY':
+      return { ...state, gameConfigDirty: action.dirty };
     default:
       return state;
   }
@@ -281,4 +299,4 @@ export function useProject() {
   return ctx;
 }
 
-export { createDefaultItem, initialProjectState };
+export { createDefaultItem, initialProjectState, createDefaultGameConfig };

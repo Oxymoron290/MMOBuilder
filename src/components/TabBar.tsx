@@ -1,11 +1,14 @@
 import React from 'react';
 import { useApp } from '../context/ProjectContext';
 
+export const GAME_CONFIG_TAB_ID = 'game-config';
+
 export function TabBar() {
   const { appState, appDispatch } = useApp();
 
   const handleClose = (tabId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (tabId === GAME_CONFIG_TAB_ID) return;
     const tab = appState.tabs.find((t) => t.id === tabId);
     if (tab) {
       const ps = tab.projectState;
@@ -20,6 +23,13 @@ export function TabBar() {
 
   return (
     <div className="tab-bar">
+      {/* Pinned Game Config tab */}
+      <div
+        className={`tab tab-pinned ${appState.activeTabId === GAME_CONFIG_TAB_ID ? 'tab-active' : ''}`}
+        onClick={() => appDispatch({ type: 'SET_ACTIVE_TAB', tabId: GAME_CONFIG_TAB_ID })}
+      >
+        <span className="tab-label">⚙ Game Config</span>
+      </div>
       {appState.tabs.map((tab) => (
         <div
           key={tab.id}
@@ -39,7 +49,7 @@ export function TabBar() {
       <button
         className="tab-add"
         onClick={() => appDispatch({ type: 'ADD_TAB' })}
-        title="New tab"
+        title="New sprite map tab"
       >
         +
       </button>

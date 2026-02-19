@@ -1,3 +1,25 @@
+export interface GameConfig {
+  worldName: string;
+  currencyName: string;
+  startingGold: number | '';
+  levelCap: number | '';
+  statCap: number | '';
+  classes: string[];
+  races: string[];
+}
+
+export function createDefaultGameConfig(): GameConfig {
+  return {
+    worldName: '',
+    currencyName: '',
+    startingGold: '',
+    levelCap: '',
+    statCap: '',
+    classes: [],
+    races: [],
+  };
+}
+
 export interface ItemDefinition {
   id: string;
   atlas: string;
