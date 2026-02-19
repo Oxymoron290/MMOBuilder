@@ -5,6 +5,7 @@ interface ProjectState {
   project: SpriteMapProject;
   imageDataUrl: string | null;
   imagePath: string | null;
+  savedFilePath: string | null;
   selectedFrameIndex: number | null;
   totalFrames: number;
   drafts: Record<number, ItemDefinition>;
@@ -23,6 +24,7 @@ type ProjectAction =
   | { type: 'SAVE_DRAFT'; frameIndex: number; item: ItemDefinition }
   | { type: 'CLEAR_DRAFT'; frameIndex: number }
   | { type: 'COMMIT_DRAFTS' }
+  | { type: 'SET_SAVED_FILE_PATH'; path: string }
   | { type: 'LOAD_PROJECT'; project: SpriteMapProject; imageDataUrl: string; imagePath: string }
   | { type: 'NEW_PROJECT' };
 
@@ -41,6 +43,7 @@ const initialState: ProjectState = {
   project: defaultProject,
   imageDataUrl: null,
   imagePath: null,
+  savedFilePath: null,
   selectedFrameIndex: null,
   totalFrames: 0,
   drafts: {},
@@ -114,6 +117,8 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       }
       return { ...state, project: { ...state.project, items }, drafts: {} };
     }
+    case 'SET_SAVED_FILE_PATH':
+      return { ...state, savedFilePath: action.path };
     case 'LOAD_PROJECT':
       return {
         ...state,

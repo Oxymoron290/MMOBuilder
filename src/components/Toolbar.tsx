@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useProject } from '../context/ProjectContext';
 import { SpriteMapProject, ItemDefinition } from '../types';
 import { Settings } from './Settings';
@@ -34,24 +34,30 @@ export function Toolbar() {
     return JSON.stringify(output, null, 2);
   };
 
-  const handleSave = async () => {
-    // Prioritize: image path with .json extension, fallback to project id
-    let defaultPath: string | undefined;
-    if (state.imagePath) {
-      defaultPath = state.imagePath.replace(/\.[^.]+$/, '.json');
-    } else if (project.id) {
-      defaultPath = `${project.id}.json`;
-    } else {
-      defaultPath = 'sprite_map.json';
+  const handleSave = useCallback(async () => {
+    let filePath = state.savedFilePath;
+
+    if (!filePath) {
+      // No previously saved path — show dialog
+      let defaultPath: string | undefined;
+      if (state.imagePath) {
+        defaultPath = state.imagePath.replace(/\.[^.]+$/, '.json');
+      } else if (project.id) {
+        defaultPath = `${project.id}.json`;
+      } else {
+        defaultPath = 'sprite_map.json';
+      }
+      filePath = await window.electronAPI.saveFileDialog(defaultPath);
+      if (!filePath) return;
+      dispatch({ type: 'SET_SAVED_FILE_PATH', path: filePath });
     }
-    const filePath = await window.electronAPI.saveFileDialog(defaultPath);
-    if (!filePath) return;
+
     const json = buildExportJson();
     await window.electronAPI.writeFile(filePath, json);
     dispatch({ type: 'COMMIT_DRAFTS' });
     setSaveStatus('Saved!');
     setTimeout(() => setSaveStatus(null), 2000);
-  };
+  }, [state.savedFilePath, state.imagePath, state.drafts, project, dispatch]);
 
   const handleOpen = async () => {
     const filePath = await window.electronAPI.openJsonFileDialog();
@@ -99,6 +105,7 @@ export function Toolbar() {
         imageDataUrl,
         imagePath: loadedProject.image,
       });
+      dispatch({ type: 'SET_SAVED_FILE_PATH', path: filePath });
     } catch (err) {
       alert('Failed to load project file. Make sure it is valid JSON.');
     }
@@ -111,6 +118,18 @@ export function Toolbar() {
     }
     dispatch({ type: 'NEW_PROJECT' });
   };
+
+  // Ctrl+S keyboard shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        handleSave();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleSave]);
 
   return (
     <div className="toolbar">

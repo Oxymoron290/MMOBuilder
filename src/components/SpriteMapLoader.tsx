@@ -56,6 +56,7 @@ export function SpriteMapLoader() {
           imageDataUrl: dataUrl,
           imagePath: filePath,
         });
+        dispatch({ type: 'SET_SAVED_FILE_PATH', path: jsonPath });
       }
     } catch {
       // No matching JSON or parse error — continue with fresh project
