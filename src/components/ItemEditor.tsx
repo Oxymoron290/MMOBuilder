@@ -101,7 +101,7 @@ export function ItemEditor() {
     if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex) {
       const prevSaved = project.items.find((i) => i.frameIndex === prevFrameRef.current);
       const prevDefault = createDefaultItem(project.id, prevFrameRef.current!);
-      const baseline = prevSaved || prevDefault;
+      const baseline = { ...prevDefault, ...(prevSaved || {}) };
       const hasChanges = JSON.stringify(formData) !== JSON.stringify(baseline);
       if (hasChanges) {
         dispatch({ type: 'SAVE_DRAFT', frameIndex: prevFrameRef.current, item: formData });
