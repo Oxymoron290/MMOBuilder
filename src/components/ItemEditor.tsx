@@ -5,10 +5,11 @@ import { ItemDefinition } from '../types';
 const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'id', label: 'ID', type: 'text' },
   { key: 'name', label: 'Name', type: 'text' },
-  { key: 'type', label: 'Type', type: 'text' },
 ];
 
 const TIER_OPTIONS = ['', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'special'];
+const ARMOR_TYPE_OPTIONS = ['', 'helmet', 'body armor', 'gloves', 'boots'];
+const ARMOR_WEIGHT_OPTIONS = ['', 'heavy', 'light', 'none'];
 
 const ITEM_FIELDS_MID: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'race', label: 'Race', type: 'text' },
@@ -216,6 +217,51 @@ export function ItemEditor() {
             </label>
           </div>
         ))}
+        {project.category === 'weapon' && (
+          <div className="form-row">
+            <label>
+              Type
+              <input
+                type="text"
+                value={formData.type}
+                onChange={(e) => handleChange('type', e.target.value)}
+                placeholder="e.g. sword, axe, staff"
+              />
+            </label>
+          </div>
+        )}
+        {project.category === 'armor' && (
+          <>
+            <div className="form-row">
+              <label>
+                Type
+                <select
+                  value={formData.type}
+                  onChange={(e) => handleChange('type', e.target.value)}
+                >
+                  <option value="">— Select Type —</option>
+                  {ARMOR_TYPE_OPTIONS.filter(t => t).map((t) => (
+                    <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                Weight
+                <select
+                  value={formData.weight}
+                  onChange={(e) => handleChange('weight', e.target.value)}
+                >
+                  <option value="">— Select Weight —</option>
+                  {ARMOR_WEIGHT_OPTIONS.filter(t => t).map((t) => (
+                    <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </>
+        )}
         <div className="form-row">
           <label>
             Tier
