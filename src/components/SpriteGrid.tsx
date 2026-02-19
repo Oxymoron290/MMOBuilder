@@ -55,6 +55,39 @@ export function SpriteGrid() {
       ctx.stroke();
     }
 
+    // Build set of frame indices that have item definitions
+    const definedFrames = new Set(project.items.map((i) => i.frameIndex));
+    const totalFrameCount = totalRows * columns;
+
+    // Draw disabled overlay on frames without definitions
+    for (let i = 0; i < totalFrameCount; i++) {
+      if (definedFrames.has(i)) continue;
+      const col = i % columns;
+      const row = Math.floor(i / columns);
+      const x = col * frameWidth;
+      const y = row * frameHeight;
+
+      // Grey semi-transparent overlay
+      ctx.fillStyle = 'rgba(30, 30, 40, 0.55)';
+      ctx.fillRect(x, y, frameWidth, frameHeight);
+
+      // Diagonal lines
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, frameWidth, frameHeight);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(100, 100, 120, 0.4)';
+      ctx.lineWidth = 1;
+      const step = 10;
+      for (let d = -frameHeight; d < frameWidth + frameHeight; d += step) {
+        ctx.beginPath();
+        ctx.moveTo(x + d, y);
+        ctx.lineTo(x + d - frameHeight, y + frameHeight);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Highlight items that have data
     project.items.forEach((item) => {
       const col = item.frameIndex % columns;
