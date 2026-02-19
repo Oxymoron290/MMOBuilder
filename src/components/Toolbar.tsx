@@ -7,6 +7,7 @@ export function Toolbar() {
   const { state, dispatch } = useProject();
   const { project } = state;
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   const buildExportJson = () => {
     const output: Record<string, unknown> = {
@@ -37,7 +38,8 @@ export function Toolbar() {
     if (!filePath) return;
     const json = buildExportJson();
     await window.electronAPI.writeFile(filePath, json);
-    alert('Project saved successfully!');
+    setSaveStatus('Saved!');
+    setTimeout(() => setSaveStatus(null), 2000);
   };
 
   const handleOpen = async () => {
@@ -113,6 +115,7 @@ export function Toolbar() {
         <span className="item-count">
           {project.items.length} item{project.items.length !== 1 ? 's' : ''} defined
         </span>
+        {saveStatus && <span className="save-status">{saveStatus}</span>}
         <button onClick={() => setSettingsOpen(true)} className="btn btn-settings" title="AI Settings">
           ⚙️
         </button>
