@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import { SpriteMapProject, ItemDefinition, createDefaultItem } from '../types';
 
 interface ProjectState {
@@ -104,6 +104,14 @@ const ProjectContext = createContext<ProjectContextValue | undefined>(undefined)
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(projectReducer, initialState);
+
+  // Sync state to MCP sidecar whenever project changes
+  useEffect(() => {
+    if (window.electronAPI?.syncSidecarState) {
+      window.electronAPI.syncSidecarState(JSON.stringify(state.project), state.imagePath).catch(() => {});
+    }
+  }, [state.project, state.imagePath]);
+
   return <ProjectContext.Provider value={{ state, dispatch }}>{children}</ProjectContext.Provider>;
 }
 

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mmo-builder": {
+      "command": "node",
+      "args": ["dist-mcp/index.js"],
+      "cwd": "D:\\dev\\MMOBuilder"
+    }
+  }
+}

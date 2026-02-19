@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useProject } from '../context/ProjectContext';
 import { SpriteMapProject, ItemDefinition } from '../types';
+import { Settings } from './Settings';
 
 export function Toolbar() {
   const { state, dispatch } = useProject();
   const { project } = state;
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const buildExportJson = () => {
     const output: Record<string, unknown> = {
@@ -101,7 +103,11 @@ export function Toolbar() {
         <span className="item-count">
           {project.items.length} item{project.items.length !== 1 ? 's' : ''} defined
         </span>
+        <button onClick={() => setSettingsOpen(true)} className="btn btn-settings" title="AI Settings">
+          ⚙️
+        </button>
       </div>
+      <Settings isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

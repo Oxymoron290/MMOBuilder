@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useProject, createDefaultItem } from '../context/ProjectContext';
 import { ItemDefinition } from '../types';
 
@@ -21,9 +21,37 @@ const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'n
   { key: 'socket_count', label: 'Socket Count', type: 'text' },
 ];
 
+function extractFrameAsBase64(
+  imageDataUrl: string,
+  frameIndex: number,
+  frameWidth: number,
+  frameHeight: number,
+  columns: number
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = frameWidth;
+      canvas.height = frameHeight;
+      const ctx = canvas.getContext('2d')!;
+      const srcX = (frameIndex % columns) * frameWidth;
+      const srcY = Math.floor(frameIndex / columns) * frameHeight;
+      ctx.drawImage(img, srcX, srcY, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
+      const dataUrl = canvas.toDataURL('image/png');
+      // Strip the data:image/png;base64, prefix
+      resolve(dataUrl.split(',')[1]);
+    };
+    img.onerror = reject;
+    img.src = imageDataUrl;
+  });
+}
+
 export function ItemEditor() {
   const { state, dispatch } = useProject();
-  const { project, selectedFrameIndex } = state;
+  const { project, selectedFrameIndex, imageDataUrl } = state;
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const existingItem = selectedFrameIndex !== null
     ? project.items.find((i) => i.frameIndex === selectedFrameIndex)
@@ -38,7 +66,41 @@ export function ItemEditor() {
     if (selectedFrameIndex === null) return;
     const item = project.items.find((i) => i.frameIndex === selectedFrameIndex);
     setFormData(item || createDefaultItem(project.id, selectedFrameIndex));
+    setAiError(null);
   }, [selectedFrameIndex, project.items, project.id]);
+
+  const handleAutoFill = useCallback(async () => {
+    if (selectedFrameIndex === null || !imageDataUrl) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const frameBase64 = await extractFrameAsBase64(
+        imageDataUrl,
+        selectedFrameIndex,
+        project.frameWidth,
+        project.frameHeight,
+        project.columns
+      );
+      const suggestions = await window.electronAPI.analyzeFrame(
+        frameBase64,
+        selectedFrameIndex,
+        project.id,
+        project.collectionName,
+        JSON.stringify(project.items)
+      );
+      // Merge suggestions into form data, keeping atlas and frameIndex
+      setFormData((prev) => ({
+        ...prev,
+        ...suggestions,
+        atlas: project.id,
+        frameIndex: selectedFrameIndex,
+      }));
+    } catch (err: any) {
+      setAiError(err?.message || 'AI analysis failed');
+    } finally {
+      setAiLoading(false);
+    }
+  }, [selectedFrameIndex, imageDataUrl, project]);
 
   if (selectedFrameIndex === null) {
     return (
@@ -89,9 +151,18 @@ export function ItemEditor() {
           </div>
         ))}
       </div>
+      {aiError && <div className="ai-error">{aiError}</div>}
       <div className="editor-actions">
         <button onClick={handleSave} className="btn btn-primary">
           Save Item
+        </button>
+        <button
+          onClick={handleAutoFill}
+          className="btn btn-ai"
+          disabled={aiLoading || !imageDataUrl}
+          title="Use AI to suggest attributes for this frame"
+        >
+          {aiLoading ? '⏳ Analyzing...' : '✨ Auto-fill with AI'}
         </button>
         {existingItem && (
           <button onClick={handleRemove} className="btn btn-danger">

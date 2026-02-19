@@ -59,6 +59,20 @@ export interface ElectronAPI {
   readFile: (filePath: string) => Promise<string>;
   writeFile: (filePath: string, data: string) => Promise<boolean>;
   readImageAsDataUrl: (filePath: string) => Promise<string>;
+
+  // AI
+  getAISettings: () => Promise<{ provider: string; apiKey: string; model: string }>;
+  saveAISettings: (settings: { provider: string; apiKey: string; model: string }) => Promise<boolean>;
+  analyzeFrame: (
+    frameImageBase64: string,
+    frameIndex: number,
+    projectId: string,
+    collectionName: string,
+    existingItemsJson: string
+  ) => Promise<Partial<ItemDefinition>>;
+
+  // Sidecar
+  syncSidecarState: (projectJson: string, imagePath: string | null) => Promise<boolean>;
 }
 
 declare global {

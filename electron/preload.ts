@@ -13,4 +13,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('fs:writeFile', filePath, data),
   readImageAsDataUrl: (filePath: string) =>
     ipcRenderer.invoke('fs:readImageAsDataUrl', filePath),
+
+  // AI
+  getAISettings: () =>
+    ipcRenderer.invoke('ai:getSettings'),
+  saveAISettings: (settings: { provider: string; apiKey: string; model: string }) =>
+    ipcRenderer.invoke('ai:saveSettings', settings),
+  analyzeFrame: (
+    frameImageBase64: string,
+    frameIndex: number,
+    projectId: string,
+    collectionName: string,
+    existingItemsJson: string
+  ) => ipcRenderer.invoke('ai:analyzeFrame', frameImageBase64, frameIndex, projectId, collectionName, existingItemsJson),
+
+  // Sidecar state sync
+  syncSidecarState: (projectJson: string, imagePath: string | null) =>
+    ipcRenderer.invoke('sidecar:syncState', projectJson, imagePath),
 });

@@ -4,8 +4,10 @@
   "description": "This project is a tool for helping to build out assets for a web-based MMO RPG like Rising Era. It should take in PNG files as input which are sprite maps of weapons, armor, and/or enemies in a grid layout. We should be able to define the frameWidth, frameHeight, and column count for that sprite map. Then the application should allow you to iterate over the frames and define attributes of the individual items. Those attributes should be `id`, `frameIndex`, `type`, `name`, `race`, `iclass`, `cost`, `effect`, `agility_requirements`, `strength_requirements`, `level_requirements`, `socket_count`",
   "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "tsc -p tsconfig.node.json && concurrently \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
-    "build": "tsc -p tsconfig.node.json && vite build && electron-builder",
+    "start": "tsc -p tsconfig.node.json && tsc -p mcp-server/tsconfig.json && concurrently \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "dev": "tsc -p tsconfig.node.json && tsc -p mcp-server/tsconfig.json && concurrently \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build": "tsc -p tsconfig.node.json && tsc -p mcp-server/tsconfig.json && vite build && electron-builder",
+    "build:mcp": "tsc -p mcp-server/tsconfig.json",
     "build:renderer": "vite build",
     "preview": "vite preview"
   },
@@ -13,11 +15,17 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.77.0",
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "dotenv": "^17.3.1",
     "electron": "^40.6.0",
+    "express": "^5.2.1",
+    "openai": "^6.22.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.4",

@@ -1,8 +1,59 @@
 # MMO Builder
 
-This project is a tool for helping to build out assets for a web-based MMO RPG like Rising Era. It should take in PNG files as input which are sprite maps of weapons, armor, and/or enemies in a grid layout. We should be able to define the frameWidth, frameHeight, and column count for that sprite map. Then the application should allow you to iterate over the frames and define attributes of the individual items. Those attributes should be `id`, `frameIndex`, `type`, `name`, `race`, `iclass`, `cost`, `effect`, `agility_requirements`, `strength_requirements`, `level_requirements`, `socket_count`
+An Electron desktop application for defining RPG item attributes on sprite map frames. Load PNG sprite maps (weapons, armor, enemies), define grid parameters, visually iterate over frames, and assign item metadata — then export as JSON.
 
-Example output file:
+## Features
+
+- **Sprite Map Loading** — Load PNG sprite maps and configure frame width, height, and column count
+- **Visual Frame Grid** — Canvas-based clickable grid with hover tooltips and selection highlighting
+- **Item Editor** — Full attribute editor for each frame (id, name, type, stats, requirements, etc.)
+- **AI Auto-fill** — Use OpenAI or Anthropic vision models to suggest item attributes based on visual appearance
+- **MCP Server** — Expose project data to external AI clients (Claude Desktop, Copilot, etc.)
+- **JSON Export** — Save item definitions to any location in the expected game format
+
+## Getting Started
+
+```bash
+npm install
+npm start
+```
+
+## AI Configuration
+
+1. Click the ⚙️ button in the toolbar
+2. Select your AI provider (OpenAI or Anthropic)
+3. Enter your API key
+4. Select a frame and click "✨ Auto-fill with AI"
+
+Or copy `.env.example` to `.env` and configure there.
+
+## MCP Server Setup
+
+The app includes an MCP server that external AI tools can connect to. While the app is running:
+
+1. Build the MCP server: `npm run build:mcp`
+2. Add to your MCP client config (e.g., Claude Desktop):
+
+```json
+{
+  "mcpServers": {
+    "mmo-builder": {
+      "command": "node",
+      "args": ["dist-mcp/index.js"],
+      "cwd": "/path/to/MMOBuilder"
+    }
+  }
+}
+```
+
+### Available MCP Tools
+- `get_project_state` — Current project configuration
+- `get_all_items` — All defined items
+- `get_frame_image` — Extract a specific frame as an image
+- `suggest_attributes` — Get frame image + context for AI analysis
+- `update_item` — Write item attributes back to the running project
+
+## Example Output
 
 ```json
 {
@@ -30,10 +81,14 @@ Example output file:
       "con_req": "",
       "cha_req": "",
       "lvl_req": "",
-      "scoket_count": ""
+      "socket_count": ""
     }
   ]
 }
 ```
 
-The project should be electron based. saving the project should output the json files in a location of the user's choice.
+## Tech Stack
+
+- **Electron** + **React** + **TypeScript** + **Vite**
+- **OpenAI / Anthropic** SDKs for AI vision analysis
+- **MCP SDK** (`@modelcontextprotocol/sdk`) for MCP server
