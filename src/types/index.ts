@@ -3,6 +3,7 @@ export interface ItemDefinition {
   atlas: string;
   frameIndex: number;
   type: string;
+  tier: string;
   name: string;
   race: string;
   iclass: string;
@@ -39,6 +40,7 @@ export function createDefaultItem(atlas: string, frameIndex: number): ItemDefini
     atlas,
     frameIndex,
     type: '',
+    tier: '',
     name: '',
     race: '',
     iclass: '',

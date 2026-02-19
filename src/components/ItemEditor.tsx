@@ -6,6 +6,11 @@ const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' 
   { key: 'id', label: 'ID', type: 'text' },
   { key: 'name', label: 'Name', type: 'text' },
   { key: 'type', label: 'Type', type: 'text' },
+];
+
+const TIER_OPTIONS = ['', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'special'];
+
+const ITEM_FIELDS_MID: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'race', label: 'Race', type: 'text' },
   { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
@@ -192,6 +197,33 @@ export function ItemEditor() {
           </label>
         </div>
         {ITEM_FIELDS_TOP.map(({ key, label, type }) => (
+          <div className="form-row" key={key}>
+            <label>
+              {label}
+              <input
+                type={type}
+                value={String(formData[key])}
+                onChange={(e) => handleChange(key, e.target.value)}
+                placeholder={label}
+              />
+            </label>
+          </div>
+        ))}
+        <div className="form-row">
+          <label>
+            Tier
+            <select
+              value={formData.tier}
+              onChange={(e) => handleChange('tier', e.target.value)}
+            >
+              <option value="">— Select Tier —</option>
+              {TIER_OPTIONS.filter(t => t).map((t) => (
+                <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {ITEM_FIELDS_MID.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
               {label}

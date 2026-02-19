@@ -6,6 +6,7 @@ interface ItemDefinition {
   atlas: string;
   frameIndex: number;
   type: string;
+  tier: string;
   name: string;
   race: string;
   iclass: string;
@@ -52,7 +53,8 @@ Your job is to analyze the visual appearance of the item and suggest appropriate
 Return a JSON object with these exact fields:
 {
   "id": "snake_case_descriptive_name",
-  "type": "weapon|armor",
+  "type": "item subtype (e.g. sword, axe, helmet, body armor)",
+  "tier": "common|uncommon|rare|epic|legendary|mythic|special",
   "name": "Human Readable Name",
   "race": "any|human|elf|dwarf|orc (or empty if not race-specific)",
   "iclass": "warrior|mage|rogue|ranger|cleric|any (or empty)",
