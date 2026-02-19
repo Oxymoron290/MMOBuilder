@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useProject } from '../context/ProjectContext';
+import { ItemDefinition } from '../types';
 
 export function SpriteGrid() {
   const { state, dispatch } = useProject();
@@ -8,6 +9,8 @@ export function SpriteGrid() {
   const [hoveredFrame, setHoveredFrame] = useState<number | null>(null);
   const [imageEl, setImageEl] = useState<HTMLImageElement | null>(null);
   const [rows, setRows] = useState(0);
+  const [copiedItem, setCopiedItem] = useState<ItemDefinition | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; frameIndex: number } | null>(null);
 
   // Load image element when dataUrl changes
   useEffect(() => {
@@ -145,7 +148,43 @@ export function SpriteGrid() {
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const idx = getFrameIndex(e);
     dispatch({ type: 'SELECT_FRAME', frameIndex: idx });
+    setContextMenu(null);
   };
+
+  const handleContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const idx = getFrameIndex(e);
+    if (idx === null) return;
+    dispatch({ type: 'SELECT_FRAME', frameIndex: idx });
+    setContextMenu({ x: e.clientX, y: e.clientY, frameIndex: idx });
+  };
+
+  const handleCopy = () => {
+    if (contextMenu === null) return;
+    const item = project.items.find((i) => i.frameIndex === contextMenu.frameIndex);
+    if (item) {
+      setCopiedItem({ ...item });
+    }
+    setContextMenu(null);
+  };
+
+  const handlePaste = () => {
+    if (contextMenu === null || !copiedItem) return;
+    dispatch({
+      type: 'UPDATE_ITEM',
+      item: { ...copiedItem, frameIndex: contextMenu.frameIndex, atlas: project.id },
+    });
+    setContextMenu(null);
+  };
+
+  // Close context menu on click outside
+  useEffect(() => {
+    const close = () => setContextMenu(null);
+    if (contextMenu) {
+      window.addEventListener('click', close);
+      return () => window.removeEventListener('click', close);
+    }
+  }, [contextMenu]);
 
   if (!imageDataUrl) {
     return (
@@ -164,9 +203,30 @@ export function SpriteGrid() {
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoveredFrame(null)}
           onClick={handleClick}
+          onContextMenu={handleContextMenu}
           style={{ cursor: 'pointer', maxWidth: '100%' }}
         />
       </div>
+      {contextMenu && (
+        <div
+          className="context-menu"
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={handleCopy}
+            disabled={!project.items.some((i) => i.frameIndex === contextMenu.frameIndex)}
+          >
+            Copy Frame #{contextMenu.frameIndex}
+          </button>
+          <button
+            onClick={handlePaste}
+            disabled={!copiedItem}
+          >
+            Paste{copiedItem ? ` (from #${copiedItem.frameIndex})` : ''}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
