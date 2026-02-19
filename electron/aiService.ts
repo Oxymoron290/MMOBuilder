@@ -87,6 +87,31 @@ function buildUserPrompt(req: AnalyzeFrameRequest): string {
   return prompt;
 }
 
+function extractJson(text: string): any {
+  // Try direct parse first
+  try {
+    return JSON.parse(text);
+  } catch {}
+
+  // Try extracting from markdown code block
+  const codeBlockMatch = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
+  if (codeBlockMatch) {
+    try {
+      return JSON.parse(codeBlockMatch[1].trim());
+    } catch {}
+  }
+
+  // Try finding first { ... } block
+  const braceMatch = text.match(/\{[\s\S]*\}/);
+  if (braceMatch) {
+    try {
+      return JSON.parse(braceMatch[0]);
+    } catch {}
+  }
+
+  throw new Error('AI did not return valid JSON. Response: ' + text.slice(0, 200));
+}
+
 async function analyzeWithOpenAI(config: AIConfig, req: AnalyzeFrameRequest): Promise<Partial<ItemDefinition>> {
   const client = new OpenAI({ apiKey: config.apiKey });
 
@@ -107,10 +132,11 @@ async function analyzeWithOpenAI(config: AIConfig, req: AnalyzeFrameRequest): Pr
     ],
     max_tokens: 500,
     temperature: 0.3,
+    response_format: { type: 'json_object' },
   });
 
   const text = response.choices[0]?.message?.content?.trim() || '{}';
-  return JSON.parse(text);
+  return extractJson(text);
 }
 
 async function analyzeWithAnthropic(config: AIConfig, req: AnalyzeFrameRequest): Promise<Partial<ItemDefinition>> {
@@ -136,7 +162,7 @@ async function analyzeWithAnthropic(config: AIConfig, req: AnalyzeFrameRequest):
 
   const textBlock = response.content.find((b: any) => b.type === 'text');
   const text = textBlock && 'text' in textBlock ? (textBlock as any).text.trim() : '{}';
-  return JSON.parse(text);
+  return extractJson(text);
 }
 
 export async function analyzeFrame(config: AIConfig, req: AnalyzeFrameRequest): Promise<Partial<ItemDefinition>> {
