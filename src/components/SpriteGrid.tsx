@@ -180,8 +180,11 @@ export function SpriteGrid() {
     const saved = project.items.find((i) => i.frameIndex === idx);
     const base = createDefaultItem(project.id, idx);
     const source = draft || saved;
+    console.log('[COPY] frame:', idx, 'draft:', draft, 'saved:', saved, 'source:', source);
     if (source) {
-      setCopiedItem({ ...base, ...source });
+      const copied = { ...base, ...source };
+      console.log('[COPY] copiedItem:', JSON.stringify(copied));
+      setCopiedItem(copied);
     }
     setContextMenu(null);
   };
@@ -191,10 +194,18 @@ export function SpriteGrid() {
     const targetFrame = contextMenu.frameIndex;
     const base = createDefaultItem(project.id, targetFrame);
     const pastedItem = { ...base, ...copiedItem, frameIndex: targetFrame, atlas: project.id };
+    console.log('[PASTE] copiedItem:', JSON.stringify(copiedItem));
+    console.log('[PASTE] pastedItem:', JSON.stringify(pastedItem));
+    // Save the pasted item (also clears any existing draft for this frame)
     dispatch({ type: 'UPDATE_ITEM', item: pastedItem });
-    // Force ItemEditor to reload by toggling frame selection
-    dispatch({ type: 'SELECT_FRAME', frameIndex: null });
-    setTimeout(() => dispatch({ type: 'SELECT_FRAME', frameIndex: targetFrame }), 0);
+    // Clear draft again in case the frame-switch effect re-creates one
+    dispatch({ type: 'CLEAR_DRAFT', frameIndex: targetFrame });
+    // Force ItemEditor to reload by deselecting then reselecting after a tick
+    dispatch({ type: 'SELECT_FRAME', frameIndex: -1 });
+    setTimeout(() => {
+      dispatch({ type: 'CLEAR_DRAFT', frameIndex: targetFrame });
+      dispatch({ type: 'SELECT_FRAME', frameIndex: targetFrame });
+    }, 0);
     setContextMenu(null);
   };
 

@@ -98,7 +98,8 @@ export function ItemEditor() {
   // Save draft of previous frame and load new frame (draft or saved or default)
   useEffect(() => {
     // Save current form as draft for the previous frame only if it differs from saved
-    if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex) {
+    // Skip draft save when deselecting (null) to avoid stale drafts during paste operations
+    if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex && selectedFrameIndex !== null && selectedFrameIndex >= 0) {
       const prevSaved = project.items.find((i) => i.frameIndex === prevFrameRef.current);
       const prevDefault = createDefaultItem(project.id, prevFrameRef.current!);
       const baseline = { ...prevDefault, ...(prevSaved || {}) };
@@ -111,12 +112,14 @@ export function ItemEditor() {
     }
     prevFrameRef.current = selectedFrameIndex;
 
-    if (selectedFrameIndex === null) return;
-    // Load: draft first, then saved item, then default — always merge with default for missing fields
+    if (selectedFrameIndex === null || selectedFrameIndex < 0) return;
+    // Load: saved item takes priority, then draft, then default
     const draft = drafts[selectedFrameIndex];
     const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
     const base = createDefaultItem(project.id, selectedFrameIndex);
-    setFormData({ ...base, ...(draft || saved || {}) });
+    const loaded = { ...base, ...(draft || saved || {}) };
+    console.log('[EDITOR] loading frame:', selectedFrameIndex, 'draft:', !!draft, 'saved:', !!saved, 'type:', loaded.type, 'tier:', loaded.tier);
+    setFormData(loaded);
     setAiError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFrameIndex]);
