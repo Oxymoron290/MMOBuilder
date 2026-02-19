@@ -145,6 +145,21 @@ export function SpriteMapLoader() {
     const dataUrl = await window.electronAPI.readImageAsDataUrl(filePath);
     dispatch({ type: 'SET_IMAGE', imageDataUrl: dataUrl, imagePath: filePath });
 
+    // Auto-calculate columns from image width
+    const img = new Image();
+    img.onload = () => {
+      const cols = Math.floor(img.width / project.frameWidth);
+      if (cols > 0) {
+        dispatch({
+          type: 'SET_GRID_PARAMS',
+          frameWidth: project.frameWidth,
+          frameHeight: project.frameHeight,
+          columns: cols,
+        });
+      }
+    };
+    img.src = dataUrl;
+
     const fileName = filePath.replace(/\\/g, '/').split('/').pop()?.replace(/\.[^.]+$/, '') || 'items';
     const normalizedName = fileName.toLowerCase().replace(/\s+/g, '_');
     dispatch({ type: 'SET_PROJECT_ID', id: normalizedName });
@@ -255,14 +270,21 @@ export function SpriteMapLoader() {
               type="number"
               min={1}
               value={project.frameWidth}
-              onChange={(e) =>
+              onChange={(e) => {
+                const fw = Number(e.target.value);
+                let cols = project.columns;
+                if (state.imageDataUrl) {
+                  const img = new Image();
+                  img.src = state.imageDataUrl;
+                  if (img.width && fw > 0) cols = Math.floor(img.width / fw);
+                }
                 dispatch({
                   type: 'SET_GRID_PARAMS',
-                  frameWidth: Number(e.target.value),
+                  frameWidth: fw,
                   frameHeight: project.frameHeight,
-                  columns: project.columns,
-                })
-              }
+                  columns: cols > 0 ? cols : 1,
+                });
+              }}
             />
           </label>
           <label>
