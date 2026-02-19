@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import { SpriteMapProject, ItemDefinition, createDefaultItem } from '../types';
 
-interface ProjectState {
+// ── Per-tab project state (unchanged from before) ──
+
+export interface ProjectState {
   project: SpriteMapProject;
   imageDataUrl: string | null;
   imagePath: string | null;
@@ -11,7 +13,7 @@ interface ProjectState {
   drafts: Record<number, ItemDefinition>;
 }
 
-type ProjectAction =
+export type ProjectAction =
   | { type: 'SET_IMAGE'; imageDataUrl: string; imagePath: string }
   | { type: 'SET_GRID_PARAMS'; frameWidth: number; frameHeight: number; columns: number }
   | { type: 'SET_PROJECT_ID'; id: string }
@@ -39,7 +41,7 @@ const defaultProject: SpriteMapProject = {
   items: [],
 };
 
-const initialState: ProjectState = {
+const initialProjectState: ProjectState = {
   project: defaultProject,
   imageDataUrl: null,
   imagePath: null,
@@ -121,7 +123,6 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
     case 'SET_SAVED_FILE_PATH':
       return { ...state, savedFilePath: action.path };
     case 'LOAD_PROJECT': {
-      // Deduplicate items by frameIndex (last entry wins)
       const seen = new Map<number, number>();
       const rawItems = action.project.items;
       rawItems.forEach((item, i) => seen.set(Number(item.frameIndex), i));
@@ -136,10 +137,94 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       };
     }
     case 'NEW_PROJECT':
-      return { ...initialState };
+      return { ...initialProjectState };
     default:
       return state;
   }
+}
+
+// ── Multi-tab state ──
+
+export interface TabState {
+  id: string;
+  label: string;
+  projectState: ProjectState;
+}
+
+interface AppState {
+  tabs: TabState[];
+  activeTabId: string;
+}
+
+type AppAction =
+  | { type: 'ADD_TAB' }
+  | { type: 'CLOSE_TAB'; tabId: string }
+  | { type: 'SET_ACTIVE_TAB'; tabId: string }
+  | { type: 'TAB_ACTION'; tabId: string; action: ProjectAction };
+
+let nextTabId = 1;
+function generateTabId(): string {
+  return `tab-${nextTabId++}`;
+}
+
+function createTab(): TabState {
+  return {
+    id: generateTabId(),
+    label: 'Untitled',
+    projectState: { ...initialProjectState },
+  };
+}
+
+function getTabLabel(ps: ProjectState): string {
+  if (ps.project.id) return ps.project.id;
+  return 'Untitled';
+}
+
+const firstTab = createTab();
+const initialAppState: AppState = {
+  tabs: [firstTab],
+  activeTabId: firstTab.id,
+};
+
+function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'ADD_TAB': {
+      const tab = createTab();
+      return { ...state, tabs: [...state.tabs, tab], activeTabId: tab.id };
+    }
+    case 'CLOSE_TAB': {
+      const remaining = state.tabs.filter((t) => t.id !== action.tabId);
+      if (remaining.length === 0) {
+        const tab = createTab();
+        return { tabs: [tab], activeTabId: tab.id };
+      }
+      let activeTabId = state.activeTabId;
+      if (activeTabId === action.tabId) {
+        const closedIdx = state.tabs.findIndex((t) => t.id === action.tabId);
+        activeTabId = remaining[Math.min(closedIdx, remaining.length - 1)].id;
+      }
+      return { ...state, tabs: remaining, activeTabId };
+    }
+    case 'SET_ACTIVE_TAB':
+      return { ...state, activeTabId: action.tabId };
+    case 'TAB_ACTION': {
+      const tabs = state.tabs.map((tab) => {
+        if (tab.id !== action.tabId) return tab;
+        const newProjectState = projectReducer(tab.projectState, action.action);
+        return { ...tab, projectState: newProjectState, label: getTabLabel(newProjectState) };
+      });
+      return { ...state, tabs };
+    }
+    default:
+      return state;
+  }
+}
+
+// ── Contexts ──
+
+interface AppContextValue {
+  appState: AppState;
+  appDispatch: React.Dispatch<AppAction>;
 }
 
 interface ProjectContextValue {
@@ -147,25 +232,53 @@ interface ProjectContextValue {
   dispatch: React.Dispatch<ProjectAction>;
 }
 
+const AppContext = createContext<AppContextValue | undefined>(undefined);
 const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
 
-export function ProjectProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(projectReducer, initialState);
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [appState, appDispatch] = useReducer(appReducer, initialAppState);
 
-  // Sync state to MCP sidecar whenever project changes
+  // Sync active tab's project to MCP sidecar
+  const activeTab = appState.tabs.find((t) => t.id === appState.activeTabId);
   useEffect(() => {
-    if (window.electronAPI?.syncSidecarState) {
-      window.electronAPI.syncSidecarState(JSON.stringify(state.project), state.imagePath).catch(() => {});
+    if (activeTab && window.electronAPI?.syncSidecarState) {
+      window.electronAPI.syncSidecarState(
+        JSON.stringify(activeTab.projectState.project),
+        activeTab.projectState.imagePath
+      ).catch(() => {});
     }
-  }, [state.project, state.imagePath]);
+  }, [activeTab?.projectState.project, activeTab?.projectState.imagePath]);
 
-  return <ProjectContext.Provider value={{ state, dispatch }}>{children}</ProjectContext.Provider>;
+  return <AppContext.Provider value={{ appState, appDispatch }}>{children}</AppContext.Provider>;
+}
+
+export function TabProjectProvider({ tabId, children }: { tabId: string; children: ReactNode }) {
+  const { appState, appDispatch } = useApp();
+  const tab = appState.tabs.find((t) => t.id === tabId);
+  if (!tab) return null;
+
+  const dispatch = React.useCallback(
+    (action: ProjectAction) => appDispatch({ type: 'TAB_ACTION', tabId, action }),
+    [appDispatch, tabId]
+  );
+
+  return (
+    <ProjectContext.Provider value={{ state: tab.projectState, dispatch }}>
+      {children}
+    </ProjectContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
+  return ctx;
 }
 
 export function useProject() {
   const ctx = useContext(ProjectContext);
-  if (!ctx) throw new Error('useProject must be used within ProjectProvider');
+  if (!ctx) throw new Error('useProject must be used within TabProjectProvider');
   return ctx;
 }
 
-export { createDefaultItem };
+export { createDefaultItem, initialProjectState };
