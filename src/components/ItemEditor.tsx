@@ -145,16 +145,14 @@ export function ItemEditor() {
         JSON.stringify(formData)
       );
       // Merge suggestions into form data, keeping atlas and frameIndex
-      setFormData((prev) => {
-        const updated = {
-          ...prev,
-          ...suggestions,
-          atlas: project.id,
-          frameIndex: selectedFrameIndex,
-        };
-        dispatch({ type: 'SAVE_DRAFT', frameIndex: selectedFrameIndex, item: updated });
-        return updated;
-      });
+      const updated = {
+        ...formData,
+        ...suggestions,
+        atlas: project.id,
+        frameIndex: selectedFrameIndex,
+      };
+      setFormData(updated);
+      dispatch({ type: 'SAVE_DRAFT', frameIndex: selectedFrameIndex, item: updated });
     } catch (err: any) {
       setAiError(err?.message || 'AI analysis failed');
     } finally {
@@ -172,11 +170,9 @@ export function ItemEditor() {
   }
 
   const handleChange = (key: keyof ItemDefinition, value: string) => {
-    setFormData((prev) => {
-      const updated = { ...prev, [key]: value };
-      dispatch({ type: 'SAVE_DRAFT', frameIndex: selectedFrameIndex, item: { ...updated, atlas: project.id, frameIndex: selectedFrameIndex } });
-      return updated;
-    });
+    const updated = { ...formData, [key]: value };
+    setFormData(updated);
+    dispatch({ type: 'SAVE_DRAFT', frameIndex: selectedFrameIndex, item: { ...updated, atlas: project.id, frameIndex: selectedFrameIndex } });
   };
 
   const handleRemove = () => {
