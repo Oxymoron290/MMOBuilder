@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useProject, createDefaultItem } from '../context/ProjectContext';
 import { ItemDefinition } from '../types';
 
@@ -62,10 +62,11 @@ function extractFrameAsBase64(
 
 export function ItemEditor() {
   const { state, dispatch } = useProject();
-  const { project, selectedFrameIndex, imageDataUrl } = state;
+  const { project, selectedFrameIndex, imageDataUrl, drafts } = state;
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(false);
+  const prevFrameRef = useRef<number | null>(null);
 
   // Check if AI is configured
   useEffect(() => {
@@ -87,14 +88,22 @@ export function ItemEditor() {
     existingItem || createDefaultItem(project.id, selectedFrameIndex ?? 0)
   );
 
-  // Sync form when selected frame changes
+  // Save draft of previous frame and load new frame (draft or saved or default)
   useEffect(() => {
+    // Save current form as draft for the previous frame
+    if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex) {
+      dispatch({ type: 'SAVE_DRAFT', frameIndex: prevFrameRef.current, item: formData });
+    }
+    prevFrameRef.current = selectedFrameIndex;
+
     if (selectedFrameIndex === null) return;
-    const item = project.items.find((i) => i.frameIndex === selectedFrameIndex);
-    setFormData(item || createDefaultItem(project.id, selectedFrameIndex));
+    // Load: draft first, then saved item, then default
+    const draft = drafts[selectedFrameIndex];
+    const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
+    setFormData(draft || saved || createDefaultItem(project.id, selectedFrameIndex));
     setAiError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFrameIndex, project.id]);
+  }, [selectedFrameIndex]);
 
   const handleAutoFill = useCallback(async () => {
     if (selectedFrameIndex === null || !imageDataUrl) return;
@@ -149,6 +158,14 @@ export function ItemEditor() {
   const handleRemove = () => {
     dispatch({ type: 'REMOVE_ITEM', frameIndex: selectedFrameIndex });
   };
+
+  const handleReset = () => {
+    const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
+    setFormData(saved || createDefaultItem(project.id, selectedFrameIndex));
+    dispatch({ type: 'CLEAR_DRAFT', frameIndex: selectedFrameIndex });
+  };
+
+  const hasDraft = selectedFrameIndex !== null && selectedFrameIndex in drafts;
 
   return (
     <div className="item-editor">
@@ -232,6 +249,9 @@ export function ItemEditor() {
             {aiLoading ? '⏳ Analyzing...' : '✨ Auto-fill with AI'}
           </button>
         )}
+        <button onClick={handleReset} className="btn" title="Reset to last saved values">
+          Reset
+        </button>
         {existingItem && (
           <button onClick={handleRemove} className="btn btn-danger">
             Remove Item

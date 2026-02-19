@@ -7,6 +7,7 @@ interface ProjectState {
   imagePath: string | null;
   selectedFrameIndex: number | null;
   totalFrames: number;
+  drafts: Record<number, ItemDefinition>;
 }
 
 type ProjectAction =
@@ -19,6 +20,8 @@ type ProjectAction =
   | { type: 'SET_TOTAL_FRAMES'; totalFrames: number }
   | { type: 'UPDATE_ITEM'; item: ItemDefinition }
   | { type: 'REMOVE_ITEM'; frameIndex: number }
+  | { type: 'SAVE_DRAFT'; frameIndex: number; item: ItemDefinition }
+  | { type: 'CLEAR_DRAFT'; frameIndex: number }
   | { type: 'LOAD_PROJECT'; project: SpriteMapProject; imageDataUrl: string; imagePath: string }
   | { type: 'NEW_PROJECT' };
 
@@ -39,6 +42,7 @@ const initialState: ProjectState = {
   imagePath: null,
   selectedFrameIndex: null,
   totalFrames: 0,
+  drafts: {},
 };
 
 function projectReducer(state: ProjectState, action: ProjectAction): ProjectState {
@@ -78,11 +82,23 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       } else {
         items.push(action.item);
       }
-      return { ...state, project: { ...state.project, items } };
+      const draftsAfterUpdate = { ...state.drafts };
+      delete draftsAfterUpdate[action.item.frameIndex];
+      return { ...state, project: { ...state.project, items }, drafts: draftsAfterUpdate };
     }
     case 'REMOVE_ITEM': {
       const items = state.project.items.filter((i) => i.frameIndex !== action.frameIndex);
-      return { ...state, project: { ...state.project, items } };
+      const draftsAfterRemove = { ...state.drafts };
+      delete draftsAfterRemove[action.frameIndex];
+      return { ...state, project: { ...state.project, items }, drafts: draftsAfterRemove };
+    }
+    case 'SAVE_DRAFT': {
+      return { ...state, drafts: { ...state.drafts, [action.frameIndex]: action.item } };
+    }
+    case 'CLEAR_DRAFT': {
+      const draftsAfterClear = { ...state.drafts };
+      delete draftsAfterClear[action.frameIndex];
+      return { ...state, drafts: draftsAfterClear };
     }
     case 'LOAD_PROJECT':
       return {
@@ -91,6 +107,7 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
         imageDataUrl: action.imageDataUrl,
         imagePath: action.imagePath,
         selectedFrameIndex: null,
+        drafts: {},
       };
     case 'NEW_PROJECT':
       return { ...initialState };

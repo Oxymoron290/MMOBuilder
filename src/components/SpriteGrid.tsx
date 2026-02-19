@@ -4,7 +4,7 @@ import { ItemDefinition } from '../types';
 
 export function SpriteGrid() {
   const { state, dispatch } = useProject();
-  const { project, imageDataUrl, selectedFrameIndex } = state;
+  const { project, imageDataUrl, selectedFrameIndex, drafts } = state;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoveredFrame, setHoveredFrame] = useState<number | null>(null);
   const [imageEl, setImageEl] = useState<HTMLImageElement | null>(null);
@@ -99,6 +99,18 @@ export function SpriteGrid() {
       ctx.fillRect(col * frameWidth, row * frameHeight, frameWidth, frameHeight);
     });
 
+    // Show asterisk on frames with unsaved drafts
+    for (const frameIdxStr of Object.keys(drafts)) {
+      const fi = Number(frameIdxStr);
+      const col = fi % columns;
+      const row = Math.floor(fi / columns);
+      const x = col * frameWidth + frameWidth - 14;
+      const y = row * frameHeight + 14;
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('*', x, y);
+    }
+
     // Highlight hovered frame
     if (hoveredFrame !== null) {
       const col = hoveredFrame % columns;
@@ -122,7 +134,7 @@ export function SpriteGrid() {
       ctx.lineWidth = 2;
       ctx.strokeRect(col * frameWidth + 1, row * frameHeight + 1, frameWidth - 2, frameHeight - 2);
     }
-  }, [imageEl, project, hoveredFrame, selectedFrameIndex]);
+  }, [imageEl, project, hoveredFrame, selectedFrameIndex, drafts]);
 
   const getFrameIndex = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
