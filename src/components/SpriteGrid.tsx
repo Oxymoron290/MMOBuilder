@@ -169,6 +169,7 @@ export function SpriteGrid() {
     e.preventDefault();
     const idx = getFrameIndex(e);
     if (idx === null) return;
+    dispatch({ type: 'SELECT_FRAME', frameIndex: idx });
     setContextMenu({ x: e.clientX, y: e.clientY, frameIndex: idx });
   };
 
@@ -189,11 +190,9 @@ export function SpriteGrid() {
     if (contextMenu === null || !copiedItem) return;
     const targetFrame = contextMenu.frameIndex;
     const base = createDefaultItem(project.id, targetFrame);
-    dispatch({
-      type: 'UPDATE_ITEM',
-      item: { ...base, ...copiedItem, frameIndex: targetFrame, atlas: project.id },
-    });
-    // Select the target frame so ItemEditor loads the pasted data
+    const pastedItem = { ...base, ...copiedItem, frameIndex: targetFrame, atlas: project.id };
+    dispatch({ type: 'UPDATE_ITEM', item: pastedItem });
+    // Force ItemEditor to reload by toggling frame selection
     dispatch({ type: 'SELECT_FRAME', frameIndex: null });
     setTimeout(() => dispatch({ type: 'SELECT_FRAME', frameIndex: targetFrame }), 0);
     setContextMenu(null);
@@ -237,7 +236,10 @@ export function SpriteGrid() {
         >
           <button
             onClick={handleCopy}
-            disabled={!project.items.some((i) => i.frameIndex === contextMenu.frameIndex)}
+            disabled={
+              !project.items.some((i) => i.frameIndex === contextMenu.frameIndex) &&
+              !(contextMenu.frameIndex in drafts)
+            }
           >
             Copy Frame #{contextMenu.frameIndex}
           </button>
