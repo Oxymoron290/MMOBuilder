@@ -21,7 +21,7 @@ export function SpriteMapLoader() {
     }
     const output: Record<string, unknown> = {
       id: project.id,
-      image: project.image,
+      image: project.image.replace(/^.*[\\\/]/, ''),
       frameWidth: project.frameWidth,
       frameHeight: project.frameHeight,
       columns: project.columns,
