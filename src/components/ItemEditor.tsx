@@ -9,12 +9,16 @@ const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' 
   { key: 'race', label: 'Race', type: 'text' },
   { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
-  { key: 'effect', label: 'Effect', type: 'text' },
 ];
 
 const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'damage1', label: 'Damage 1', type: 'text' },
   { key: 'damage2', label: 'Damage 2', type: 'text' },
+];
+
+const ARMOR_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
+  { key: 'defence1', label: 'Defence 1', type: 'text' },
+  { key: 'defence2', label: 'Defence 2', type: 'text' },
 ];
 
 const ITEM_FIELDS_REQ: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
@@ -172,6 +176,19 @@ export function ItemEditor() {
           </div>
         ))}
         {project.category === 'weapon' && WEAPON_FIELDS.map(({ key, label, type }) => (
+          <div className="form-row" key={key}>
+            <label>
+              {label}
+              <input
+                type={type}
+                value={String(formData[key])}
+                onChange={(e) => handleChange(key, e.target.value)}
+                placeholder={label}
+              />
+            </label>
+          </div>
+        ))}
+        {project.category === 'armor' && ARMOR_FIELDS.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
               {label}

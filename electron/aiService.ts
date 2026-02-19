@@ -10,9 +10,10 @@ interface ItemDefinition {
   race: string;
   iclass: string;
   cost: string;
-  effect: string;
   damage1: string;
   damage2: string;
+  defence1: string;
+  defence2: string;
   agil_req: string;
   str_req: string;
   dex_req: string;
@@ -54,9 +55,10 @@ Return a JSON object with these exact fields:
   "race": "any|human|elf|dwarf|orc (or empty if not race-specific)",
   "iclass": "warrior|mage|rogue|ranger|cleric|any (or empty)",
   "cost": "integer as string (gold cost)",
-  "effect": "brief effect description or empty",
-  "damage1": "integer as string (only if type is weapon, otherwise empty)",
-  "damage2": "integer as string (only if type is weapon, otherwise empty)",
+  "damage1": "integer as string (only for weapons, otherwise empty)",
+  "damage2": "integer as string (only for weapons, otherwise empty)",
+  "defence1": "integer as string (only for armor, otherwise empty)",
+  "defence2": "integer as string (only for armor, otherwise empty)",
   "agil_req": "integer as string or empty",
   "str_req": "integer as string or empty",
   "dex_req": "integer as string or empty",
