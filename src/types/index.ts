@@ -76,7 +76,9 @@ export interface ElectronAPI {
     frameIndex: number,
     projectId: string,
     collectionName: string,
-    existingItemsJson: string
+    category: string,
+    existingItemsJson: string,
+    currentFieldsJson: string
   ) => Promise<Partial<ItemDefinition>>;
 
   // Sidecar

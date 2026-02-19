@@ -164,7 +164,9 @@ ipcMain.handle('ai:analyzeFrame', async (
   frameIndex: number,
   projectId: string,
   collectionName: string,
-  existingItemsJson: string
+  category: string,
+  existingItemsJson: string,
+  currentFieldsJson: string
 ) => {
   const settings = loadAISettings();
   if (!settings.apiKey) {
@@ -175,9 +177,10 @@ ipcMain.handle('ai:analyzeFrame', async (
   const { analyzeFrame } = require('./aiService');
 
   const existingItems = JSON.parse(existingItemsJson);
+  const currentFields = JSON.parse(currentFieldsJson);
   const result = await analyzeFrame(
     { provider: settings.provider, apiKey: settings.apiKey, model: settings.model },
-    { frameImageBase64, frameIndex, projectId, collectionName, existingItems }
+    { frameImageBase64, frameIndex, projectId, collectionName, category, existingItems, currentFields }
   );
   return result;
 });

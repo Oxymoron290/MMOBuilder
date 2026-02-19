@@ -36,7 +36,9 @@ export interface AnalyzeFrameRequest {
   frameIndex: number;
   projectId: string;
   collectionName: string;
+  category: string;
   existingItems: ItemDefinition[];
+  currentFields: Partial<ItemDefinition>;
 }
 
 const SYSTEM_PROMPT = `You are an RPG game item analyst. You are given a sprite image of a game item (weapon, armor, or enemy) from a sprite map used in an MMO RPG.
@@ -73,7 +75,7 @@ Return a JSON object with these exact fields:
 IMPORTANT: Return ONLY the raw JSON object, no markdown, no explanation.`;
 
 function buildUserPrompt(req: AnalyzeFrameRequest): string {
-  let prompt = `Analyze this sprite frame (index ${req.frameIndex}) from the "${req.collectionName}" collection (project: "${req.projectId}").`;
+  let prompt = `Analyze this sprite frame (index ${req.frameIndex}) from the "${req.collectionName}" collection (project: "${req.projectId}"). Category: ${req.category}.`;
 
   if (req.existingItems.length > 0) {
     prompt += `\n\nOther items already defined in this collection for relative comparison:\n`;
@@ -81,6 +83,14 @@ function buildUserPrompt(req: AnalyzeFrameRequest): string {
       `- Frame #${item.frameIndex}: "${item.name}" (type: ${item.type || 'unset'}, cost: ${item.cost || 'unset'}, lvl_req: ${item.lvl_req || 'unset'})`
     ).join('\n');
     prompt += summary;
+  }
+
+  // Include any properties the user has already filled in
+  const filledFields = Object.entries(req.currentFields)
+    .filter(([k, v]) => v && k !== 'atlas' && k !== 'frameIndex')
+    .map(([k, v]) => `${k}: "${v}"`);
+  if (filledFields.length > 0) {
+    prompt += `\n\nThe user has already filled in these properties for this frame (keep these values unless they seem incorrect):\n${filledFields.join(', ')}`;
   }
 
   prompt += '\n\nAnalyze the visual appearance and suggest appropriate attributes.';

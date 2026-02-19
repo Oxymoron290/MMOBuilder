@@ -26,8 +26,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     frameIndex: number,
     projectId: string,
     collectionName: string,
-    existingItemsJson: string
-  ) => ipcRenderer.invoke('ai:analyzeFrame', frameImageBase64, frameIndex, projectId, collectionName, existingItemsJson),
+    category: string,
+    existingItemsJson: string,
+    currentFieldsJson: string
+  ) => ipcRenderer.invoke('ai:analyzeFrame', frameImageBase64, frameIndex, projectId, collectionName, category, existingItemsJson, currentFieldsJson),
 
   // Sidecar state sync
   syncSidecarState: (projectJson: string, imagePath: string | null) =>

@@ -130,7 +130,9 @@ export function ItemEditor() {
         selectedFrameIndex,
         project.id,
         project.collectionName,
-        JSON.stringify(project.items)
+        project.category,
+        JSON.stringify(project.items),
+        JSON.stringify(formData)
       );
       // Merge suggestions into form data, keeping atlas and frameIndex
       setFormData((prev) => ({
