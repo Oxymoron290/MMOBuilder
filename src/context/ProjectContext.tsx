@@ -80,14 +80,15 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       return { ...state, totalFrames: action.totalFrames };
     case 'UPDATE_ITEM': {
       const items = [...state.project.items];
-      const idx = items.findIndex((i) => i.frameIndex === action.item.frameIndex);
+      const targetFrame = Number(action.item.frameIndex);
+      const idx = items.findIndex((i) => Number(i.frameIndex) === targetFrame);
       if (idx >= 0) {
         items[idx] = action.item;
       } else {
         items.push(action.item);
       }
       const draftsAfterUpdate = { ...state.drafts };
-      delete draftsAfterUpdate[action.item.frameIndex];
+      delete draftsAfterUpdate[targetFrame];
       return { ...state, project: { ...state.project, items }, drafts: draftsAfterUpdate };
     }
     case 'REMOVE_ITEM': {
@@ -108,7 +109,7 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       const items = [...state.project.items];
       for (const [frameIdxStr, draft] of Object.entries(state.drafts)) {
         const frameIdx = Number(frameIdxStr);
-        const idx = items.findIndex((i) => i.frameIndex === frameIdx);
+        const idx = items.findIndex((i) => Number(i.frameIndex) === frameIdx);
         if (idx >= 0) {
           items[idx] = draft;
         } else {
@@ -119,15 +120,21 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
     }
     case 'SET_SAVED_FILE_PATH':
       return { ...state, savedFilePath: action.path };
-    case 'LOAD_PROJECT':
+    case 'LOAD_PROJECT': {
+      // Deduplicate items by frameIndex (last entry wins)
+      const seen = new Map<number, number>();
+      const rawItems = action.project.items;
+      rawItems.forEach((item, i) => seen.set(Number(item.frameIndex), i));
+      const dedupedItems = [...seen.values()].sort((a, b) => a - b).map((i) => rawItems[i]);
       return {
         ...state,
-        project: action.project,
+        project: { ...action.project, items: dedupedItems },
         imageDataUrl: action.imageDataUrl,
         imagePath: action.imagePath,
         selectedFrameIndex: null,
         drafts: {},
       };
+    }
     case 'NEW_PROJECT':
       return { ...initialState };
     default:
