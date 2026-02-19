@@ -30,7 +30,17 @@ export function Toolbar() {
       category: project.category,
     };
     const sortedItems = mergedItems.sort((a, b) => a.frameIndex - b.frameIndex);
-    output[project.collectionName] = sortedItems;
+    // Strip empty/null/undefined properties from each item
+    const cleanedItems = sortedItems.map((item) => {
+      const clean: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(item)) {
+        if (v !== '' && v !== null && v !== undefined) {
+          clean[k] = v;
+        }
+      }
+      return clean;
+    });
+    output[project.collectionName] = cleanedItems;
     return JSON.stringify(output, null, 2);
   };
 
