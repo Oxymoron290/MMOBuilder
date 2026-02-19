@@ -24,8 +24,16 @@ export function Toolbar() {
   };
 
   const handleSave = async () => {
-    const defaultName = project.id ? `${project.id}.json` : 'sprite_map.json';
-    const filePath = await window.electronAPI.saveFileDialog(defaultName);
+    // Prioritize: image path with .json extension, fallback to project id
+    let defaultPath: string | undefined;
+    if (state.imagePath) {
+      defaultPath = state.imagePath.replace(/\.[^.]+$/, '.json');
+    } else if (project.id) {
+      defaultPath = `${project.id}.json`;
+    } else {
+      defaultPath = 'sprite_map.json';
+    }
+    const filePath = await window.electronAPI.saveFileDialog(defaultPath);
     if (!filePath) return;
     const json = buildExportJson();
     await window.electronAPI.writeFile(filePath, json);
