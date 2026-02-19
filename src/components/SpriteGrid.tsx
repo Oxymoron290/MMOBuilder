@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { useProject } from '../context/ProjectContext';
+import { useProject, createDefaultItem } from '../context/ProjectContext';
 import { ItemDefinition } from '../types';
 
 export function SpriteGrid() {
@@ -175,18 +175,23 @@ export function SpriteGrid() {
 
   const handleCopy = () => {
     if (contextMenu === null) return;
-    const item = project.items.find((i) => i.frameIndex === contextMenu.frameIndex);
-    if (item) {
-      setCopiedItem({ ...item });
+    const idx = contextMenu.frameIndex;
+    const draft = drafts[idx];
+    const saved = project.items.find((i) => i.frameIndex === idx);
+    const base = createDefaultItem(project.id, idx);
+    const source = draft || saved;
+    if (source) {
+      setCopiedItem({ ...base, ...source });
     }
     setContextMenu(null);
   };
 
   const handlePaste = () => {
     if (contextMenu === null || !copiedItem) return;
+    const base = createDefaultItem(project.id, contextMenu.frameIndex);
     dispatch({
       type: 'UPDATE_ITEM',
-      item: { ...copiedItem, frameIndex: contextMenu.frameIndex, atlas: project.id },
+      item: { ...base, ...copiedItem, frameIndex: contextMenu.frameIndex, atlas: project.id },
     });
     setContextMenu(null);
   };
