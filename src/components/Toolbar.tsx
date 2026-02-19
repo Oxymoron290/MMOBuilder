@@ -10,6 +10,17 @@ export function Toolbar() {
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   const buildExportJson = () => {
+    // Merge drafts into items so unsaved edits are included
+    const mergedItems = [...project.items];
+    for (const [frameIdxStr, draft] of Object.entries(state.drafts)) {
+      const frameIdx = Number(frameIdxStr);
+      const idx = mergedItems.findIndex((i) => i.frameIndex === frameIdx);
+      if (idx >= 0) {
+        mergedItems[idx] = draft;
+      } else {
+        mergedItems.push(draft);
+      }
+    }
     const output: Record<string, unknown> = {
       id: project.id,
       image: project.image,
@@ -18,8 +29,7 @@ export function Toolbar() {
       columns: project.columns,
       category: project.category,
     };
-    // Sort items by frameIndex
-    const sortedItems = [...project.items].sort((a, b) => a.frameIndex - b.frameIndex);
+    const sortedItems = mergedItems.sort((a, b) => a.frameIndex - b.frameIndex);
     output[project.collectionName] = sortedItems;
     return JSON.stringify(output, null, 2);
   };
@@ -38,6 +48,7 @@ export function Toolbar() {
     if (!filePath) return;
     const json = buildExportJson();
     await window.electronAPI.writeFile(filePath, json);
+    dispatch({ type: 'COMMIT_DRAFTS' });
     setSaveStatus('Saved!');
     setTimeout(() => setSaveStatus(null), 2000);
   };

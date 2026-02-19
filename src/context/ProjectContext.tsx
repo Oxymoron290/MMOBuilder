@@ -22,6 +22,7 @@ type ProjectAction =
   | { type: 'REMOVE_ITEM'; frameIndex: number }
   | { type: 'SAVE_DRAFT'; frameIndex: number; item: ItemDefinition }
   | { type: 'CLEAR_DRAFT'; frameIndex: number }
+  | { type: 'COMMIT_DRAFTS' }
   | { type: 'LOAD_PROJECT'; project: SpriteMapProject; imageDataUrl: string; imagePath: string }
   | { type: 'NEW_PROJECT' };
 
@@ -99,6 +100,19 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       const draftsAfterClear = { ...state.drafts };
       delete draftsAfterClear[action.frameIndex];
       return { ...state, drafts: draftsAfterClear };
+    }
+    case 'COMMIT_DRAFTS': {
+      const items = [...state.project.items];
+      for (const [frameIdxStr, draft] of Object.entries(state.drafts)) {
+        const frameIdx = Number(frameIdxStr);
+        const idx = items.findIndex((i) => i.frameIndex === frameIdx);
+        if (idx >= 0) {
+          items[idx] = draft;
+        } else {
+          items.push(draft);
+        }
+      }
+      return { ...state, project: { ...state.project, items }, drafts: {} };
     }
     case 'LOAD_PROJECT':
       return {
