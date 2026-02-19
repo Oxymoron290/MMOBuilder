@@ -178,14 +178,44 @@ export function ItemEditor() {
 
   const handleRemove = () => {
     dispatch({ type: 'REMOVE_ITEM', frameIndex: selectedFrameIndex });
+    dispatch({ type: 'CLEAR_DRAFT', frameIndex: selectedFrameIndex });
     setFormData(createDefaultItem(project.id, selectedFrameIndex));
   };
 
-  const handleReset = () => {
-    const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
-    const base = createDefaultItem(project.id, selectedFrameIndex);
-    setFormData({ ...base, ...(saved || {}) });
+  const handleReset = async () => {
+    // Reset to the on-disk saved file version
+    const filePath = state.savedFilePath;
+    if (filePath) {
+      try {
+        const content = await window.electronAPI.readFile(filePath);
+        const data = JSON.parse(content);
+        // Find the collection array
+        const knownKeys = new Set(['id', 'image', 'frameWidth', 'frameHeight', 'columns', 'category']);
+        let items: any[] = [];
+        for (const key of Object.keys(data)) {
+          if (!knownKeys.has(key) && Array.isArray(data[key])) {
+            items = data[key];
+            break;
+          }
+        }
+        const savedItem = items.find((i: any) => Number(i.frameIndex) === selectedFrameIndex);
+        const base = createDefaultItem(project.id, selectedFrameIndex);
+        setFormData({ ...base, ...(savedItem || {}) });
+        dispatch({ type: 'CLEAR_DRAFT', frameIndex: selectedFrameIndex });
+        if (savedItem) {
+          dispatch({ type: 'UPDATE_ITEM', item: { ...base, ...savedItem } });
+        } else {
+          dispatch({ type: 'REMOVE_ITEM', frameIndex: selectedFrameIndex });
+        }
+        return;
+      } catch {
+        // Fall through to default reset
+      }
+    }
+    // No saved file — reset to defaults
+    setFormData(createDefaultItem(project.id, selectedFrameIndex));
     dispatch({ type: 'CLEAR_DRAFT', frameIndex: selectedFrameIndex });
+    dispatch({ type: 'REMOVE_ITEM', frameIndex: selectedFrameIndex });
   };
 
   const hasDraft = selectedFrameIndex !== null && selectedFrameIndex in drafts;
