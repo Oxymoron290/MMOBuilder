@@ -105,7 +105,7 @@ export function SpriteGrid() {
       const col = fi % columns;
       const row = Math.floor(fi / columns);
       const x = col * frameWidth + frameWidth - 4;
-      const y = row * frameHeight + 12;
+      const y = row * frameHeight + frameHeight - 4;
       ctx.fillStyle = '#ffcc00';
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'right';
