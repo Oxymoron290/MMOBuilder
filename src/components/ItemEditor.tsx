@@ -87,13 +87,14 @@ export function ItemEditor() {
     existingItem || createDefaultItem(project.id, selectedFrameIndex ?? 0)
   );
 
-  // Sync form when selected frame or existing item changes
+  // Sync form when selected frame changes
   useEffect(() => {
     if (selectedFrameIndex === null) return;
     const item = project.items.find((i) => i.frameIndex === selectedFrameIndex);
     setFormData(item || createDefaultItem(project.id, selectedFrameIndex));
     setAiError(null);
-  }, [selectedFrameIndex, project.items, project.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFrameIndex, project.id]);
 
   const handleAutoFill = useCallback(async () => {
     if (selectedFrameIndex === null || !imageDataUrl) return;
