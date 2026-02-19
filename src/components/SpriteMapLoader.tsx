@@ -41,7 +41,7 @@ export function SpriteMapLoader() {
       const keys = Object.keys(item).filter((k) => k !== 'atlas' && k !== 'frameIndex');
       return keys.length > 0;
     });
-    output[project.collectionName] = cleanedItems;
+    output['items'] = cleanedItems;
     return JSON.stringify(output, null, 2);
   }, [project, state.drafts]);
 
@@ -152,7 +152,6 @@ export function SpriteMapLoader() {
     const fileName = filePath.replace(/\\/g, '/').split('/').pop()?.replace(/\.[^.]+$/, '') || 'items';
     const normalizedName = fileName.toLowerCase().replace(/\s+/g, '_');
     dispatch({ type: 'SET_PROJECT_ID', id: normalizedName });
-    dispatch({ type: 'SET_COLLECTION_NAME', collectionName: normalizedName });
 
     // Track the frameWidth to use for column calculation
     let finalFrameWidth = project.frameWidth;
@@ -245,18 +244,6 @@ export function SpriteMapLoader() {
               value={project.id}
               onChange={(e) => dispatch({ type: 'SET_PROJECT_ID', id: e.target.value })}
               placeholder="e.g. axes_v1"
-            />
-          </label>
-        </div>
-
-        <div className="form-row">
-          <label>
-            Collection Name
-            <input
-              type="text"
-              value={project.collectionName}
-              onChange={(e) => dispatch({ type: 'SET_COLLECTION_NAME', collectionName: e.target.value })}
-              placeholder="e.g. axes"
             />
           </label>
         </div>
