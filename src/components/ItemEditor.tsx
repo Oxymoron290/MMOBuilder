@@ -5,7 +5,6 @@ import { ItemDefinition } from '../types';
 const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'id', label: 'ID', type: 'text' },
   { key: 'name', label: 'Name', type: 'text' },
-  { key: 'type', label: 'Type', type: 'text' },
   { key: 'race', label: 'Race', type: 'text' },
   { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
@@ -19,6 +18,11 @@ const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'n
   { key: 'cha_req', label: 'Charisma Req', type: 'text' },
   { key: 'lvl_req', label: 'Level Req', type: 'text' },
   { key: 'socket_count', label: 'Socket Count', type: 'text' },
+];
+
+const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
+  { key: 'damage1', label: 'Damage 1', type: 'text' },
+  { key: 'damage2', label: 'Damage 2', type: 'text' },
 ];
 
 function extractFrameAsBase64(
@@ -150,6 +154,32 @@ export function ItemEditor() {
             <input type="number" value={selectedFrameIndex} readOnly />
           </label>
         </div>
+        <div className="form-row">
+          <label>
+            Type
+            <select
+              value={formData.type}
+              onChange={(e) => handleChange('type', e.target.value)}
+            >
+              <option value="">— Select Type —</option>
+              <option value="weapon">Weapon</option>
+              <option value="armor">Armor</option>
+            </select>
+          </label>
+        </div>
+        {formData.type === 'weapon' && WEAPON_FIELDS.map(({ key, label, type }) => (
+          <div className="form-row" key={key}>
+            <label>
+              {label}
+              <input
+                type={type}
+                value={String(formData[key])}
+                onChange={(e) => handleChange(key, e.target.value)}
+                placeholder={label}
+              />
+            </label>
+          </div>
+        ))}
         {ITEM_FIELDS.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>

@@ -8,6 +8,8 @@ export interface ItemDefinition {
   iclass: string;
   cost: string;
   effect: string;
+  damage1: string;
+  damage2: string;
   agil_req: string;
   str_req: string;
   dex_req: string;
@@ -40,6 +42,8 @@ export function createDefaultItem(atlas: string, frameIndex: number): ItemDefini
     iclass: '',
     cost: '',
     effect: '',
+    damage1: '',
+    damage2: '',
     agil_req: '',
     str_req: '',
     dex_req: '',

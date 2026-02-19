@@ -27,12 +27,14 @@ Your job is to analyze the visual appearance of the item and suggest appropriate
 Return a JSON object with these exact fields:
 {
   "id": "snake_case_descriptive_name",
-  "type": "weapon|armor|shield|helmet|accessory|enemy",
+  "type": "weapon|armor",
   "name": "Human Readable Name",
   "race": "any|human|elf|dwarf|orc (or empty if not race-specific)",
   "iclass": "warrior|mage|rogue|ranger|cleric|any (or empty)",
   "cost": "integer as string (gold cost)",
   "effect": "brief effect description or empty",
+  "damage1": "integer as string (only if type is weapon, otherwise empty)",
+  "damage2": "integer as string (only if type is weapon, otherwise empty)",
   "agil_req": "integer as string or empty",
   "str_req": "integer as string or empty",
   "dex_req": "integer as string or empty",
