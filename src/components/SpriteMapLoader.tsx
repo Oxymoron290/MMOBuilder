@@ -36,6 +36,10 @@ export function SpriteMapLoader() {
         }
       }
       return clean;
+    }).filter((item) => {
+      // Exclude items that only have atlas and frameIndex (no real data)
+      const keys = Object.keys(item).filter((k) => k !== 'atlas' && k !== 'frameIndex');
+      return keys.length > 0;
     });
     output[project.collectionName] = cleanedItems;
     return JSON.stringify(output, null, 2);

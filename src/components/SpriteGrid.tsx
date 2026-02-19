@@ -209,10 +209,9 @@ export function SpriteGrid() {
     const idx = contextMenu.frameIndex;
     dispatch({ type: 'REMOVE_ITEM', frameIndex: idx });
     dispatch({ type: 'CLEAR_DRAFT', frameIndex: idx });
-    // Force ItemEditor to reload if this frame is selected
+    // Deselect the frame if it was selected
     if (selectedFrameIndex === idx) {
-      dispatch({ type: 'SELECT_FRAME', frameIndex: -1 });
-      setTimeout(() => dispatch({ type: 'SELECT_FRAME', frameIndex: idx }), 0);
+      dispatch({ type: 'SELECT_FRAME', frameIndex: null });
     }
     setContextMenu(null);
   };
