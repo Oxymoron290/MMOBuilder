@@ -56,9 +56,14 @@ export function ItemEditor() {
 
   // Check if AI is configured
   useEffect(() => {
-    window.electronAPI.getAISettings().then((settings) => {
-      setAiConfigured(!!settings.apiKey);
-    }).catch(() => setAiConfigured(false));
+    const checkAI = () => {
+      window.electronAPI.getAISettings().then((settings) => {
+        setAiConfigured(!!settings.apiKey);
+      }).catch(() => setAiConfigured(false));
+    };
+    checkAI();
+    window.addEventListener('ai-settings-changed', checkAI);
+    return () => window.removeEventListener('ai-settings-changed', checkAI);
   }, []);
 
   const existingItem = selectedFrameIndex !== null

@@ -107,7 +107,11 @@ export function Toolbar() {
           ⚙️
         </button>
       </div>
-      <Settings isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <Settings
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => window.dispatchEvent(new Event('ai-settings-changed'))}
+      />
     </div>
   );
 }

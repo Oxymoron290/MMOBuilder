@@ -3,9 +3,10 @@ import React, { useState, useEffect } from 'react';
 interface SettingsProps {
   isOpen: boolean;
   onClose: () => void;
+  onSaved?: () => void;
 }
 
-export function Settings({ isOpen, onClose }: SettingsProps) {
+export function Settings({ isOpen, onClose, onSaved }: SettingsProps) {
   const [provider, setProvider] = useState<string>('openai');
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState('');
@@ -29,6 +30,7 @@ export function Settings({ isOpen, onClose }: SettingsProps) {
     setSaving(true);
     try {
       await window.electronAPI.saveAISettings({ provider, apiKey, model });
+      onSaved?.();
       onClose();
     } finally {
       setSaving(false);
