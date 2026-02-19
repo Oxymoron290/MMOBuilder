@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useProject, createDefaultItem } from '../context/ProjectContext';
 import { ItemDefinition } from '../types';
 
-const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
+const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'id', label: 'ID', type: 'text' },
   { key: 'name', label: 'Name', type: 'text' },
   { key: 'type', label: 'Type', type: 'text' },
@@ -10,6 +10,14 @@ const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'n
   { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
   { key: 'effect', label: 'Effect', type: 'text' },
+];
+
+const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
+  { key: 'damage1', label: 'Damage 1', type: 'text' },
+  { key: 'damage2', label: 'Damage 2', type: 'text' },
+];
+
+const ITEM_FIELDS_REQ: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'agil_req', label: 'Agility Req', type: 'text' },
   { key: 'str_req', label: 'Strength Req', type: 'text' },
   { key: 'dex_req', label: 'Dexterity Req', type: 'text' },
@@ -19,11 +27,6 @@ const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'n
   { key: 'cha_req', label: 'Charisma Req', type: 'text' },
   { key: 'lvl_req', label: 'Level Req', type: 'text' },
   { key: 'socket_count', label: 'Socket Count', type: 'text' },
-];
-
-const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
-  { key: 'damage1', label: 'Damage 1', type: 'text' },
-  { key: 'damage2', label: 'Damage 2', type: 'text' },
 ];
 
 function extractFrameAsBase64(
@@ -155,6 +158,19 @@ export function ItemEditor() {
             <input type="number" value={selectedFrameIndex} readOnly />
           </label>
         </div>
+        {ITEM_FIELDS_TOP.map(({ key, label, type }) => (
+          <div className="form-row" key={key}>
+            <label>
+              {label}
+              <input
+                type={type}
+                value={String(formData[key])}
+                onChange={(e) => handleChange(key, e.target.value)}
+                placeholder={label}
+              />
+            </label>
+          </div>
+        ))}
         {project.category === 'weapon' && WEAPON_FIELDS.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
@@ -168,7 +184,7 @@ export function ItemEditor() {
             </label>
           </div>
         ))}
-        {ITEM_FIELDS.map(({ key, label, type }) => (
+        {ITEM_FIELDS_REQ.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
               {label}
