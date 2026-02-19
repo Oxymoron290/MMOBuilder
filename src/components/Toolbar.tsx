@@ -1,0 +1,107 @@
+import React from 'react';
+import { useProject } from '../context/ProjectContext';
+import { SpriteMapProject, ItemDefinition } from '../types';
+
+export function Toolbar() {
+  const { state, dispatch } = useProject();
+  const { project } = state;
+
+  const buildExportJson = () => {
+    const output: Record<string, unknown> = {
+      id: project.id,
+      image: project.image,
+      frameWidth: project.frameWidth,
+      frameHeight: project.frameHeight,
+      columns: project.columns,
+    };
+    // Sort items by frameIndex
+    const sortedItems = [...project.items].sort((a, b) => a.frameIndex - b.frameIndex);
+    output[project.collectionName] = sortedItems;
+    return JSON.stringify(output, null, 2);
+  };
+
+  const handleSave = async () => {
+    const defaultName = project.id ? `${project.id}.json` : 'sprite_map.json';
+    const filePath = await window.electronAPI.saveFileDialog(defaultName);
+    if (!filePath) return;
+    const json = buildExportJson();
+    await window.electronAPI.writeFile(filePath, json);
+    alert('Project saved successfully!');
+  };
+
+  const handleOpen = async () => {
+    const filePath = await window.electronAPI.openJsonFileDialog();
+    if (!filePath) return;
+    try {
+      const content = await window.electronAPI.readFile(filePath);
+      const data = JSON.parse(content);
+
+      // Find the collection name (first key that maps to an array)
+      let collectionName = 'items';
+      let items: ItemDefinition[] = [];
+      const knownKeys = new Set(['id', 'image', 'frameWidth', 'frameHeight', 'columns']);
+      for (const key of Object.keys(data)) {
+        if (!knownKeys.has(key) && Array.isArray(data[key])) {
+          collectionName = key;
+          items = data[key];
+          break;
+        }
+      }
+
+      const loadedProject: SpriteMapProject = {
+        id: data.id || '',
+        image: data.image || '',
+        frameWidth: data.frameWidth || 64,
+        frameHeight: data.frameHeight || 64,
+        columns: data.columns || 10,
+        collectionName,
+        items,
+      };
+
+      // Load the image if the path exists
+      let imageDataUrl = '';
+      if (loadedProject.image) {
+        try {
+          imageDataUrl = await window.electronAPI.readImageAsDataUrl(loadedProject.image);
+        } catch {
+          alert('Could not load image from saved path. Please re-load the sprite map image.');
+        }
+      }
+
+      dispatch({
+        type: 'LOAD_PROJECT',
+        project: loadedProject,
+        imageDataUrl,
+        imagePath: loadedProject.image,
+      });
+    } catch (err) {
+      alert('Failed to load project file. Make sure it is valid JSON.');
+    }
+  };
+
+  const handleNew = () => {
+    if (project.items.length > 0) {
+      const confirmed = confirm('Start a new project? Unsaved changes will be lost.');
+      if (!confirmed) return;
+    }
+    dispatch({ type: 'NEW_PROJECT' });
+  };
+
+  return (
+    <div className="toolbar">
+      <div className="toolbar-brand">
+        <h2>MMO Builder</h2>
+      </div>
+      <div className="toolbar-actions">
+        <button onClick={handleNew} className="btn">New</button>
+        <button onClick={handleOpen} className="btn">Open</button>
+        <button onClick={handleSave} className="btn btn-primary" disabled={!state.imageDataUrl}>
+          Save
+        </button>
+        <span className="item-count">
+          {project.items.length} item{project.items.length !== 1 ? 's' : ''} defined
+        </span>
+      </div>
+    </div>
+  );
+}

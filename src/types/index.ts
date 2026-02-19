@@ -1,0 +1,68 @@
+export interface ItemDefinition {
+  id: string;
+  atlas: string;
+  frameIndex: number;
+  type: string;
+  name: string;
+  race: string;
+  iclass: string;
+  cost: string;
+  effect: string;
+  agil_req: string;
+  str_req: string;
+  dex_req: string;
+  int_req: string;
+  wis_req: string;
+  con_req: string;
+  cha_req: string;
+  lvl_req: string;
+  socket_count: string;
+}
+
+export interface SpriteMapProject {
+  id: string;
+  image: string;
+  frameWidth: number;
+  frameHeight: number;
+  columns: number;
+  collectionName: string;
+  items: ItemDefinition[];
+}
+
+export function createDefaultItem(atlas: string, frameIndex: number): ItemDefinition {
+  return {
+    id: '',
+    atlas,
+    frameIndex,
+    type: '',
+    name: '',
+    race: '',
+    iclass: '',
+    cost: '',
+    effect: '',
+    agil_req: '',
+    str_req: '',
+    dex_req: '',
+    int_req: '',
+    wis_req: '',
+    con_req: '',
+    cha_req: '',
+    lvl_req: '',
+    socket_count: '',
+  };
+}
+
+export interface ElectronAPI {
+  openFileDialog: (filters?: { name: string; extensions: string[] }[]) => Promise<string | null>;
+  openJsonFileDialog: () => Promise<string | null>;
+  saveFileDialog: (defaultName?: string) => Promise<string | null>;
+  readFile: (filePath: string) => Promise<string>;
+  writeFile: (filePath: string, data: string) => Promise<boolean>;
+  readImageAsDataUrl: (filePath: string) => Promise<string>;
+}
+
+declare global {
+  interface Window {
+    electronAPI: ElectronAPI;
+  }
+}

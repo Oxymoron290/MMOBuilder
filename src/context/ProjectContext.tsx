@@ -1,0 +1,116 @@
+import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import { SpriteMapProject, ItemDefinition, createDefaultItem } from '../types';
+
+interface ProjectState {
+  project: SpriteMapProject;
+  imageDataUrl: string | null;
+  imagePath: string | null;
+  selectedFrameIndex: number | null;
+  totalFrames: number;
+}
+
+type ProjectAction =
+  | { type: 'SET_IMAGE'; imageDataUrl: string; imagePath: string }
+  | { type: 'SET_GRID_PARAMS'; frameWidth: number; frameHeight: number; columns: number }
+  | { type: 'SET_PROJECT_ID'; id: string }
+  | { type: 'SET_COLLECTION_NAME'; collectionName: string }
+  | { type: 'SELECT_FRAME'; frameIndex: number | null }
+  | { type: 'SET_TOTAL_FRAMES'; totalFrames: number }
+  | { type: 'UPDATE_ITEM'; item: ItemDefinition }
+  | { type: 'REMOVE_ITEM'; frameIndex: number }
+  | { type: 'LOAD_PROJECT'; project: SpriteMapProject; imageDataUrl: string; imagePath: string }
+  | { type: 'NEW_PROJECT' };
+
+const defaultProject: SpriteMapProject = {
+  id: '',
+  image: '',
+  frameWidth: 64,
+  frameHeight: 64,
+  columns: 10,
+  collectionName: 'items',
+  items: [],
+};
+
+const initialState: ProjectState = {
+  project: defaultProject,
+  imageDataUrl: null,
+  imagePath: null,
+  selectedFrameIndex: null,
+  totalFrames: 0,
+};
+
+function projectReducer(state: ProjectState, action: ProjectAction): ProjectState {
+  switch (action.type) {
+    case 'SET_IMAGE':
+      return {
+        ...state,
+        imageDataUrl: action.imageDataUrl,
+        imagePath: action.imagePath,
+        project: { ...state.project, image: action.imagePath },
+      };
+    case 'SET_GRID_PARAMS':
+      return {
+        ...state,
+        project: {
+          ...state.project,
+          frameWidth: action.frameWidth,
+          frameHeight: action.frameHeight,
+          columns: action.columns,
+        },
+      };
+    case 'SET_PROJECT_ID':
+      return { ...state, project: { ...state.project, id: action.id } };
+    case 'SET_COLLECTION_NAME':
+      return { ...state, project: { ...state.project, collectionName: action.collectionName } };
+    case 'SELECT_FRAME':
+      return { ...state, selectedFrameIndex: action.frameIndex };
+    case 'SET_TOTAL_FRAMES':
+      return { ...state, totalFrames: action.totalFrames };
+    case 'UPDATE_ITEM': {
+      const items = [...state.project.items];
+      const idx = items.findIndex((i) => i.frameIndex === action.item.frameIndex);
+      if (idx >= 0) {
+        items[idx] = action.item;
+      } else {
+        items.push(action.item);
+      }
+      return { ...state, project: { ...state.project, items } };
+    }
+    case 'REMOVE_ITEM': {
+      const items = state.project.items.filter((i) => i.frameIndex !== action.frameIndex);
+      return { ...state, project: { ...state.project, items } };
+    }
+    case 'LOAD_PROJECT':
+      return {
+        ...state,
+        project: action.project,
+        imageDataUrl: action.imageDataUrl,
+        imagePath: action.imagePath,
+        selectedFrameIndex: null,
+      };
+    case 'NEW_PROJECT':
+      return { ...initialState };
+    default:
+      return state;
+  }
+}
+
+interface ProjectContextValue {
+  state: ProjectState;
+  dispatch: React.Dispatch<ProjectAction>;
+}
+
+const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
+
+export function ProjectProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(projectReducer, initialState);
+  return <ProjectContext.Provider value={{ state, dispatch }}>{children}</ProjectContext.Provider>;
+}
+
+export function useProject() {
+  const ctx = useContext(ProjectContext);
+  if (!ctx) throw new Error('useProject must be used within ProjectProvider');
+  return ctx;
+}
+
+export { createDefaultItem };
