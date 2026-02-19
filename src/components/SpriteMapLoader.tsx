@@ -145,25 +145,14 @@ export function SpriteMapLoader() {
     const dataUrl = await window.electronAPI.readImageAsDataUrl(filePath);
     dispatch({ type: 'SET_IMAGE', imageDataUrl: dataUrl, imagePath: filePath });
 
-    // Auto-calculate columns from image width
-    const img = new Image();
-    img.onload = () => {
-      const cols = Math.floor(img.width / project.frameWidth);
-      if (cols > 0) {
-        dispatch({
-          type: 'SET_GRID_PARAMS',
-          frameWidth: project.frameWidth,
-          frameHeight: project.frameHeight,
-          columns: cols,
-        });
-      }
-    };
-    img.src = dataUrl;
-
     const fileName = filePath.replace(/\\/g, '/').split('/').pop()?.replace(/\.[^.]+$/, '') || 'items';
     const normalizedName = fileName.toLowerCase().replace(/\s+/g, '_');
     dispatch({ type: 'SET_PROJECT_ID', id: normalizedName });
     dispatch({ type: 'SET_COLLECTION_NAME', collectionName: normalizedName });
+
+    // Track the frameWidth to use for column calculation
+    let finalFrameWidth = project.frameWidth;
+    let finalFrameHeight = project.frameHeight;
 
     const jsonPath = filePath.replace(/\.[^.]+$/, '.json');
     try {
@@ -183,12 +172,15 @@ export function SpriteMapLoader() {
           }
         }
 
+        finalFrameWidth = data.frameWidth || 64;
+        finalFrameHeight = data.frameHeight || 64;
+
         const loadedProject: SpriteMapProject = {
           id: data.id || normalizedName,
           image: filePath,
-          frameWidth: data.frameWidth || 64,
+          frameWidth: finalFrameWidth,
           frameHeight: data.frameHeight || 64,
-          columns: data.columns || 10,
+          columns: data.columns || 10, // will be overridden below
           collectionName,
           category: data.category || 'weapon',
           items,
@@ -205,6 +197,21 @@ export function SpriteMapLoader() {
     } catch {
       // No matching JSON or parse error — continue with fresh project
     }
+
+    // Auto-calculate columns from actual image dimensions
+    const img = new Image();
+    img.onload = () => {
+      const cols = Math.floor(img.width / finalFrameWidth);
+      if (cols > 0) {
+        dispatch({
+          type: 'SET_GRID_PARAMS',
+          frameWidth: finalFrameWidth,
+          frameHeight: finalFrameHeight,
+          columns: cols,
+        });
+      }
+    };
+    img.src = dataUrl;
   };
 
   return (
