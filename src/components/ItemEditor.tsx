@@ -89,9 +89,11 @@ export function ItemEditor() {
     ? project.items.find((i) => i.frameIndex === selectedFrameIndex)
     : undefined;
 
-  const [formData, setFormData] = useState<ItemDefinition>(
-    existingItem || createDefaultItem(project.id, selectedFrameIndex ?? 0)
-  );
+  // Always merge with default to ensure all fields exist (backward compat with old saves)
+  const [formData, setFormData] = useState<ItemDefinition>(() => ({
+    ...createDefaultItem(project.id, selectedFrameIndex ?? 0),
+    ...(existingItem || {}),
+  }));
 
   // Save draft of previous frame and load new frame (draft or saved or default)
   useEffect(() => {
@@ -110,10 +112,11 @@ export function ItemEditor() {
     prevFrameRef.current = selectedFrameIndex;
 
     if (selectedFrameIndex === null) return;
-    // Load: draft first, then saved item, then default
+    // Load: draft first, then saved item, then default — always merge with default for missing fields
     const draft = drafts[selectedFrameIndex];
     const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
-    setFormData(draft || saved || createDefaultItem(project.id, selectedFrameIndex));
+    const base = createDefaultItem(project.id, selectedFrameIndex);
+    setFormData({ ...base, ...(draft || saved || {}) });
     setAiError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFrameIndex]);
@@ -176,7 +179,8 @@ export function ItemEditor() {
 
   const handleReset = () => {
     const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
-    setFormData(saved || createDefaultItem(project.id, selectedFrameIndex));
+    const base = createDefaultItem(project.id, selectedFrameIndex);
+    setFormData({ ...base, ...(saved || {}) });
     dispatch({ type: 'CLEAR_DRAFT', frameIndex: selectedFrameIndex });
   };
 
