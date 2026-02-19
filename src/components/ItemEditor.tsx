@@ -118,7 +118,6 @@ export function ItemEditor() {
     const saved = project.items.find((i) => i.frameIndex === selectedFrameIndex);
     const base = createDefaultItem(project.id, selectedFrameIndex);
     const loaded = { ...base, ...(draft || saved || {}) };
-    console.log('[EDITOR] loading frame:', selectedFrameIndex, 'draft:', !!draft, 'saved:', !!saved, 'type:', loaded.type, 'tier:', loaded.tier);
     setFormData(loaded);
     setAiError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps

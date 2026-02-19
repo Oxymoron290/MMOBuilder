@@ -180,11 +180,8 @@ export function SpriteGrid() {
     const saved = project.items.find((i) => i.frameIndex === idx);
     const base = createDefaultItem(project.id, idx);
     const source = draft || saved;
-    console.log('[COPY] frame:', idx, 'draft:', draft, 'saved:', saved, 'source:', source);
     if (source) {
-      const copied = { ...base, ...source };
-      console.log('[COPY] copiedItem:', JSON.stringify(copied));
-      setCopiedItem(copied);
+      setCopiedItem({ ...base, ...source });
     }
     setContextMenu(null);
   };
@@ -194,8 +191,6 @@ export function SpriteGrid() {
     const targetFrame = contextMenu.frameIndex;
     const base = createDefaultItem(project.id, targetFrame);
     const pastedItem = { ...base, ...copiedItem, frameIndex: targetFrame, atlas: project.id };
-    console.log('[PASTE] copiedItem:', JSON.stringify(copiedItem));
-    console.log('[PASTE] pastedItem:', JSON.stringify(pastedItem));
     // Save the pasted item (also clears any existing draft for this frame)
     dispatch({ type: 'UPDATE_ITEM', item: pastedItem });
     // Clear draft again in case the frame-switch effect re-creates one
