@@ -96,6 +96,10 @@ ipcMain.handle('fs:readImageAsDataUrl', async (_event, filePath: string) => {
   return `data:${mime};base64,${buffer.toString('base64')}`;
 });
 
+ipcMain.handle('fs:fileExists', async (_event, filePath: string) => {
+  return fs.existsSync(filePath);
+});
+
 // Sidecar state sync
 ipcMain.handle('sidecar:syncState', async (_event, projectJson: string, imagePath: string | null) => {
   try {

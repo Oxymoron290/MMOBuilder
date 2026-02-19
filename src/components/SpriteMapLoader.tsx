@@ -1,5 +1,6 @@
 import React from 'react';
 import { useProject } from '../context/ProjectContext';
+import { SpriteMapProject, ItemDefinition } from '../types';
 
 export function SpriteMapLoader() {
   const { state, dispatch } = useProject();
@@ -13,13 +14,51 @@ export function SpriteMapLoader() {
     const dataUrl = await window.electronAPI.readImageAsDataUrl(filePath);
     dispatch({ type: 'SET_IMAGE', imageDataUrl: dataUrl, imagePath: filePath });
 
-    // Derive default collection name from filename
+    // Derive project id and collection name from filename
     const fileName = filePath.replace(/\\/g, '/').split('/').pop()?.replace(/\.[^.]+$/, '') || 'items';
-    if (!project.collectionName || project.collectionName === 'items') {
-      dispatch({ type: 'SET_COLLECTION_NAME', collectionName: fileName.toLowerCase().replace(/\s+/g, '_') });
-    }
-    if (!project.id) {
-      dispatch({ type: 'SET_PROJECT_ID', id: fileName.toLowerCase().replace(/\s+/g, '_') + '_v1' });
+    const normalizedName = fileName.toLowerCase().replace(/\s+/g, '_');
+    dispatch({ type: 'SET_PROJECT_ID', id: normalizedName });
+    dispatch({ type: 'SET_COLLECTION_NAME', collectionName: normalizedName });
+
+    // Attempt to auto-load a matching JSON file
+    const jsonPath = filePath.replace(/\.[^.]+$/, '.json');
+    try {
+      const exists = await window.electronAPI.fileExists(jsonPath);
+      if (exists) {
+        const content = await window.electronAPI.readFile(jsonPath);
+        const data = JSON.parse(content);
+
+        let collectionName = normalizedName;
+        let items: ItemDefinition[] = [];
+        const knownKeys = new Set(['id', 'image', 'frameWidth', 'frameHeight', 'columns', 'category']);
+        for (const key of Object.keys(data)) {
+          if (!knownKeys.has(key) && Array.isArray(data[key])) {
+            collectionName = key;
+            items = data[key];
+            break;
+          }
+        }
+
+        const loadedProject: SpriteMapProject = {
+          id: data.id || normalizedName,
+          image: filePath,
+          frameWidth: data.frameWidth || 64,
+          frameHeight: data.frameHeight || 64,
+          columns: data.columns || 10,
+          collectionName,
+          category: data.category || 'weapon',
+          items,
+        };
+
+        dispatch({
+          type: 'LOAD_PROJECT',
+          project: loadedProject,
+          imageDataUrl: dataUrl,
+          imagePath: filePath,
+        });
+      }
+    } catch {
+      // No matching JSON or parse error — continue with fresh project
     }
   };
 

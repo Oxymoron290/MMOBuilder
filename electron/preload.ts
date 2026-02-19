@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('fs:writeFile', filePath, data),
   readImageAsDataUrl: (filePath: string) =>
     ipcRenderer.invoke('fs:readImageAsDataUrl', filePath),
+  fileExists: (filePath: string) =>
+    ipcRenderer.invoke('fs:fileExists', filePath),
 
   // AI
   getAISettings: () =>

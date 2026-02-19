@@ -66,6 +66,7 @@ export interface ElectronAPI {
   readFile: (filePath: string) => Promise<string>;
   writeFile: (filePath: string, data: string) => Promise<boolean>;
   readImageAsDataUrl: (filePath: string) => Promise<string>;
+  fileExists: (filePath: string) => Promise<boolean>;
 
   // AI
   getAISettings: () => Promise<{ provider: string; apiKey: string; model: string }>;
