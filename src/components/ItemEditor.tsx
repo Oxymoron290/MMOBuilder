@@ -52,6 +52,14 @@ export function ItemEditor() {
   const { project, selectedFrameIndex, imageDataUrl } = state;
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiConfigured, setAiConfigured] = useState(false);
+
+  // Check if AI is configured
+  useEffect(() => {
+    window.electronAPI.getAISettings().then((settings) => {
+      setAiConfigured(!!settings.apiKey);
+    }).catch(() => setAiConfigured(false));
+  }, []);
 
   const existingItem = selectedFrameIndex !== null
     ? project.items.find((i) => i.frameIndex === selectedFrameIndex)
@@ -156,14 +164,16 @@ export function ItemEditor() {
         <button onClick={handleSave} className="btn btn-primary">
           Save Item
         </button>
-        <button
-          onClick={handleAutoFill}
-          className="btn btn-ai"
-          disabled={aiLoading || !imageDataUrl}
-          title="Use AI to suggest attributes for this frame"
-        >
-          {aiLoading ? '⏳ Analyzing...' : '✨ Auto-fill with AI'}
-        </button>
+        {aiConfigured && (
+          <button
+            onClick={handleAutoFill}
+            className="btn btn-ai"
+            disabled={aiLoading || !imageDataUrl}
+            title="Use AI to suggest attributes for this frame"
+          >
+            {aiLoading ? '⏳ Analyzing...' : '✨ Auto-fill with AI'}
+          </button>
+        )}
         {existingItem && (
           <button onClick={handleRemove} className="btn btn-danger">
             Remove Item
