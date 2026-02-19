@@ -14,11 +14,13 @@ const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' 
 const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'damage1', label: 'Damage 1', type: 'text' },
   { key: 'damage2', label: 'Damage 2', type: 'text' },
+  { key: 'lvl_req', label: 'Level Requirement', type: 'text' },
 ];
 
 const ARMOR_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'defence1', label: 'Defence 1', type: 'text' },
   { key: 'defence2', label: 'Defence 2', type: 'text' },
+  { key: 'lvl_req', label: 'Level Requirement', type: 'text' },
 ];
 
 const ITEM_FIELDS_REQ: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
@@ -29,7 +31,6 @@ const ITEM_FIELDS_REQ: { key: keyof ItemDefinition; label: string; type: 'text' 
   { key: 'wis_req', label: 'Wisdom Req', type: 'text' },
   { key: 'con_req', label: 'Constitution Req', type: 'text' },
   { key: 'cha_req', label: 'Charisma Req', type: 'text' },
-  { key: 'lvl_req', label: 'Level Req', type: 'text' },
   { key: 'socket_count', label: 'Socket Count', type: 'text' },
 ];
 
