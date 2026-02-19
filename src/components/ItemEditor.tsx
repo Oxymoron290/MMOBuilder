@@ -5,6 +5,7 @@ import { ItemDefinition } from '../types';
 const ITEM_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'id', label: 'ID', type: 'text' },
   { key: 'name', label: 'Name', type: 'text' },
+  { key: 'type', label: 'Type', type: 'text' },
   { key: 'race', label: 'Race', type: 'text' },
   { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
@@ -154,20 +155,7 @@ export function ItemEditor() {
             <input type="number" value={selectedFrameIndex} readOnly />
           </label>
         </div>
-        <div className="form-row">
-          <label>
-            Type
-            <select
-              value={formData.type}
-              onChange={(e) => handleChange('type', e.target.value)}
-            >
-              <option value="">— Select Type —</option>
-              <option value="weapon">Weapon</option>
-              <option value="armor">Armor</option>
-            </select>
-          </label>
-        </div>
-        {formData.type === 'weapon' && WEAPON_FIELDS.map(({ key, label, type }) => (
+        {project.category === 'weapon' && WEAPON_FIELDS.map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
               {label}

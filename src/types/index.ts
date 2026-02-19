@@ -28,6 +28,7 @@ export interface SpriteMapProject {
   frameHeight: number;
   columns: number;
   collectionName: string;
+  category: 'weapon' | 'armor';
   items: ItemDefinition[];
 }
 

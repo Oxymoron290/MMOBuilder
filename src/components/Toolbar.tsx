@@ -15,6 +15,7 @@ export function Toolbar() {
       frameWidth: project.frameWidth,
       frameHeight: project.frameHeight,
       columns: project.columns,
+      category: project.category,
     };
     // Sort items by frameIndex
     const sortedItems = [...project.items].sort((a, b) => a.frameIndex - b.frameIndex);
@@ -57,6 +58,7 @@ export function Toolbar() {
         frameHeight: data.frameHeight || 64,
         columns: data.columns || 10,
         collectionName,
+        category: data.category || 'weapon',
         items,
       };
 

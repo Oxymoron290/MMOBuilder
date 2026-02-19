@@ -14,6 +14,7 @@ type ProjectAction =
   | { type: 'SET_GRID_PARAMS'; frameWidth: number; frameHeight: number; columns: number }
   | { type: 'SET_PROJECT_ID'; id: string }
   | { type: 'SET_COLLECTION_NAME'; collectionName: string }
+  | { type: 'SET_CATEGORY'; category: 'weapon' | 'armor' }
   | { type: 'SELECT_FRAME'; frameIndex: number | null }
   | { type: 'SET_TOTAL_FRAMES'; totalFrames: number }
   | { type: 'UPDATE_ITEM'; item: ItemDefinition }
@@ -28,6 +29,7 @@ const defaultProject: SpriteMapProject = {
   frameHeight: 64,
   columns: 10,
   collectionName: 'items',
+  category: 'weapon',
   items: [],
 };
 
@@ -62,6 +64,8 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       return { ...state, project: { ...state.project, id: action.id } };
     case 'SET_COLLECTION_NAME':
       return { ...state, project: { ...state.project, collectionName: action.collectionName } };
+    case 'SET_CATEGORY':
+      return { ...state, project: { ...state.project, category: action.category } };
     case 'SELECT_FRAME':
       return { ...state, selectedFrameIndex: action.frameIndex };
     case 'SET_TOTAL_FRAMES':

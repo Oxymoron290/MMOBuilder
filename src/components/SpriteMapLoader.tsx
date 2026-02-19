@@ -55,6 +55,19 @@ export function SpriteMapLoader() {
           </label>
         </div>
 
+        <div className="form-row">
+          <label>
+            Category
+            <select
+              value={project.category}
+              onChange={(e) => dispatch({ type: 'SET_CATEGORY', category: e.target.value as 'weapon' | 'armor' })}
+            >
+              <option value="weapon">Weapon</option>
+              <option value="armor">Armor</option>
+            </select>
+          </label>
+        </div>
+
         <div className="form-row grid-params">
           <label>
             Frame Width
