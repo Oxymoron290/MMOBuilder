@@ -70,6 +70,37 @@ export function NpcEditor({ initial, onSave, onCancel }: NpcEditorProps) {
 
           <div className="form-row">
             <label>
+              Description
+              <textarea value={form.description} onChange={(e) => handleChange('description', e.target.value)} rows={3} />
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              Race
+              <select value={form.race} onChange={(e) => handleChange('race', e.target.value)}>
+                <option value="">— Select Race —</option>
+                {appState.gameConfig.races.map((r, i) => (
+                  <option key={i} value={r.name}>{r.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              Class
+              <select value={form.class} onChange={(e) => handleChange('class', e.target.value)}>
+                <option value="">— Select Class —</option>
+                {appState.gameConfig.classes.map((c, i) => (
+                  <option key={i} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
               Home City
               <select value={form.homeCityName} onChange={(e) => handleChange('homeCityName', e.target.value)}>
                 <option value="">— Select City —</option>

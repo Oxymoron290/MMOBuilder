@@ -79,6 +79,9 @@ export interface CityDef {
 
 export interface NpcDef {
   name: string;
+  description: string;
+  race: string;
+  class: string;
   homeCityName: string;
   inventory: string[];
   level: number | '';
@@ -97,7 +100,7 @@ export function createDefaultCityDef(): CityDef {
 
 export function createDefaultNpcDef(): NpcDef {
   return {
-    name: '', homeCityName: '', inventory: [],
+    name: '', description: '', race: '', class: '', homeCityName: '', inventory: [],
     level: '', agility: '', strength: '', dexterity: '',
     intelligence: '', wisdom: '', constitution: '', charisma: '',
   };
