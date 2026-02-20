@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { SpriteMapProject, ItemDefinition, createDefaultItem, GameConfig, createDefaultGameConfig } from '../types';
+import { SpriteMapProject, ItemDefinition, createDefaultItem, GameConfig, createDefaultGameConfig, SpriteMapRef, ClassDef, RaceDef } from '../types';
 
 // ── Per-tab project state (unchanged from before) ──
 
@@ -167,7 +167,8 @@ type AppAction =
   | { type: 'SET_GAME_CONFIG'; config: GameConfig }
   | { type: 'UPDATE_GAME_CONFIG'; updates: Partial<GameConfig> }
   | { type: 'SET_GAME_CONFIG_PATH'; path: string | null }
-  | { type: 'SET_GAME_CONFIG_DIRTY'; dirty: boolean };
+  | { type: 'SET_GAME_CONFIG_DIRTY'; dirty: boolean }
+  | { type: 'OPEN_SPRITE_MAP_TAB'; project: SpriteMapProject; imageDataUrl: string; imagePath: string; jsonPath: string };
 
 let nextTabId = 1;
 function generateTabId(): string {
@@ -233,6 +234,26 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, gameConfigPath: action.path };
     case 'SET_GAME_CONFIG_DIRTY':
       return { ...state, gameConfigDirty: action.dirty };
+    case 'OPEN_SPRITE_MAP_TAB': {
+      // Check if tab already open for this JSON path
+      const existing = state.tabs.find((t) => t.projectState.savedFilePath === action.jsonPath);
+      if (existing) {
+        return { ...state, activeTabId: existing.id };
+      }
+      const newTab = createTab();
+      const seen = new Map<number, number>();
+      action.project.items.forEach((item, i) => seen.set(Number(item.frameIndex), i));
+      const dedupedItems = [...seen.values()].sort((a, b) => a - b).map((i) => action.project.items[i]);
+      newTab.projectState = {
+        ...newTab.projectState,
+        project: { ...action.project, items: dedupedItems },
+        imageDataUrl: action.imageDataUrl,
+        imagePath: action.imagePath,
+        savedFilePath: action.jsonPath,
+      };
+      newTab.label = action.project.id || 'Untitled';
+      return { ...state, tabs: [...state.tabs, newTab], activeTabId: newTab.id };
+    }
     default:
       return state;
   }

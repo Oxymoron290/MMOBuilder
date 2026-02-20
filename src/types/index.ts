@@ -1,11 +1,41 @@
+export const BONUS_FIELDS = [
+  'gold', 'crit', 'attack_sword', 'attack_axe', 'attack_mace', 'attack_bow',
+  'range', 'hp', 'defence_light', 'defence_heavy', 'loot_finding',
+  'energy_cost', 'healing_cost', 'experience', 'bartering',
+] as const;
+
+export type BonusField = typeof BONUS_FIELDS[number];
+export type Bonuses = Partial<Record<BonusField, number>>;
+
+export interface SpriteMapRef {
+  name: string;
+  fileName: string;
+  category: 'weapon' | 'armor';
+  jsonFileName: string;
+}
+
+export interface ClassDef {
+  name: string;
+  description: string;
+  spriteMap?: SpriteMapRef;
+  bonuses: Bonuses;
+}
+
+export interface RaceDef {
+  name: string;
+  description: string;
+  bonuses: Bonuses;
+}
+
 export interface GameConfig {
   worldName: string;
   currencyName: string;
   startingGold: number | '';
   levelCap: number | '';
   statCap: number | '';
-  classes: string[];
-  races: string[];
+  classes: ClassDef[];
+  races: RaceDef[];
+  spriteMaps: SpriteMapRef[];
 }
 
 export function createDefaultGameConfig(): GameConfig {
@@ -17,7 +47,16 @@ export function createDefaultGameConfig(): GameConfig {
     statCap: '',
     classes: [],
     races: [],
+    spriteMaps: [],
   };
+}
+
+export function createDefaultClassDef(): ClassDef {
+  return { name: '', description: '', bonuses: {} };
+}
+
+export function createDefaultRaceDef(): RaceDef {
+  return { name: '', description: '', bonuses: {} };
 }
 
 export interface ItemDefinition {
@@ -91,6 +130,7 @@ export interface ElectronAPI {
   saveFileDialog: (defaultName?: string) => Promise<string | null>;
   readFile: (filePath: string) => Promise<string>;
   writeFile: (filePath: string, data: string) => Promise<boolean>;
+  copyFile: (src: string, dest: string) => Promise<boolean>;
   readImageAsDataUrl: (filePath: string) => Promise<string>;
   fileExists: (filePath: string) => Promise<boolean>;
 

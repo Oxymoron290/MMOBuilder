@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('fs:readImageAsDataUrl', filePath),
   fileExists: (filePath: string) =>
     ipcRenderer.invoke('fs:fileExists', filePath),
+  copyFile: (src: string, dest: string) =>
+    ipcRenderer.invoke('fs:copyFile', src, dest),
 
   // AI
   getAISettings: () =>

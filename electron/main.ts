@@ -100,6 +100,11 @@ ipcMain.handle('fs:fileExists', async (_event, filePath: string) => {
   return fs.existsSync(filePath);
 });
 
+ipcMain.handle('fs:copyFile', async (_event, src: string, dest: string) => {
+  fs.copyFileSync(src, dest);
+  return true;
+});
+
 // Sidecar state sync
 ipcMain.handle('sidecar:syncState', async (_event, projectJson: string, imagePath: string | null) => {
   try {

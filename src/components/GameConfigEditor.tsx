@@ -1,83 +1,205 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/ProjectContext';
-import { GameConfig, createDefaultGameConfig } from '../types';
-
-function DynamicList({
-  label,
-  items,
-  onChange,
-}: {
-  label: string;
-  items: string[];
-  onChange: (items: string[]) => void;
-}) {
-  const [newValue, setNewValue] = useState('');
-
-  const handleAdd = () => {
-    const trimmed = newValue.trim();
-    if (trimmed && !items.includes(trimmed)) {
-      onChange([...items, trimmed]);
-      setNewValue('');
-    }
-  };
-
-  const handleRemove = (index: number) => {
-    onChange(items.filter((_, i) => i !== index));
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAdd();
-    }
-  };
-
-  return (
-    <div className="dynamic-list">
-      <label className="dynamic-list-label">{label}</label>
-      <div className="dynamic-list-items">
-        {items.map((item, i) => (
-          <div key={i} className="dynamic-list-item">
-            <span>{item}</span>
-            <button
-              className="dynamic-list-remove"
-              onClick={() => handleRemove(i)}
-              title={`Remove ${item}`}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-      </div>
-      <div className="dynamic-list-add">
-        <input
-          type="text"
-          value={newValue}
-          onChange={(e) => setNewValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={`Add ${label.toLowerCase()}...`}
-        />
-        <button className="btn" onClick={handleAdd} disabled={!newValue.trim()}>
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
+import {
+  GameConfig, createDefaultGameConfig, createDefaultClassDef, createDefaultRaceDef,
+  ClassDef, RaceDef, SpriteMapRef, SpriteMapProject, ItemDefinition,
+} from '../types';
+import { ClassRaceEditor } from './ClassRaceEditor';
 
 export function GameConfigEditor() {
   const { appState, appDispatch } = useApp();
   const { gameConfig, gameConfigPath, gameConfigDirty } = appState;
   const [saveStatus, setSaveStatus] = useState('');
+  const [editingClass, setEditingClass] = useState<{ index: number; data: ClassDef } | null>(null);
+  const [editingRace, setEditingRace] = useState<{ index: number; data: RaceDef } | null>(null);
 
   const handleChange = (field: keyof GameConfig, value: string | number | '') => {
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { [field]: value } });
   };
 
-  const handleListChange = (field: 'classes' | 'races', items: string[]) => {
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { [field]: items } });
+  const getConfigDir = (): string | null => {
+    if (!gameConfigPath) return null;
+    return gameConfigPath.replace(/\\/g, '/').replace(/\/[^/]+$/, '');
   };
 
+  // ── Classes ──
+  const handleAddClass = () => {
+    setEditingClass({ index: -1, data: createDefaultClassDef() });
+  };
+
+  const handleEditClass = (index: number) => {
+    setEditingClass({ index, data: { ...gameConfig.classes[index], bonuses: { ...gameConfig.classes[index].bonuses } } });
+  };
+
+  const handleSaveClass = (data: ClassDef | RaceDef) => {
+    if (!editingClass) return;
+    const classes = [...gameConfig.classes];
+    if (editingClass.index === -1) {
+      classes.push(data as ClassDef);
+    } else {
+      classes[editingClass.index] = data as ClassDef;
+    }
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { classes } });
+    setEditingClass(null);
+  };
+
+  const handleRemoveClass = (index: number) => {
+    const cls = gameConfig.classes[index];
+    if (!confirm(`Remove class "${cls.name}"?`)) return;
+    const classes = gameConfig.classes.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { classes } });
+  };
+
+  // ── Races ──
+  const handleAddRace = () => {
+    setEditingRace({ index: -1, data: createDefaultRaceDef() });
+  };
+
+  const handleEditRace = (index: number) => {
+    setEditingRace({ index, data: { ...gameConfig.races[index], bonuses: { ...gameConfig.races[index].bonuses } } });
+  };
+
+  const handleSaveRace = (data: ClassDef | RaceDef) => {
+    if (!editingRace) return;
+    const races = [...gameConfig.races];
+    if (editingRace.index === -1) {
+      races.push(data as RaceDef);
+    } else {
+      races[editingRace.index] = data as RaceDef;
+    }
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { races } });
+    setEditingRace(null);
+  };
+
+  const handleRemoveRace = (index: number) => {
+    const race = gameConfig.races[index];
+    if (!confirm(`Remove race "${race.name}"?`)) return;
+    const races = gameConfig.races.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { races } });
+  };
+
+  // ── Sprite Maps ──
+  const handleAddSpriteMap = async () => {
+    const configDir = getConfigDir();
+    if (!configDir) {
+      alert('Please save the game config file first so sprite maps can be stored alongside it.');
+      return;
+    }
+    const filePath = await window.electronAPI.openFileDialog([
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg'] },
+    ]);
+    if (!filePath) return;
+
+    const fileName = filePath.replace(/\\/g, '/').split('/').pop() || '';
+    const baseName = fileName.replace(/\.[^.]+$/, '');
+    const destPath = `${configDir}/${fileName}`;
+
+    // Copy PNG to config dir if not already there
+    const normalSrc = filePath.replace(/\\/g, '/');
+    if (normalSrc !== destPath) {
+      try {
+        await window.electronAPI.copyFile(filePath, destPath.replace(/\//g, '\\'));
+      } catch {
+        alert('Failed to copy sprite map image.');
+        return;
+      }
+    }
+
+    const ref: SpriteMapRef = {
+      name: baseName,
+      fileName,
+      category: 'weapon',
+      jsonFileName: `${baseName}.json`,
+    };
+    const spriteMaps = [...gameConfig.spriteMaps, ref];
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+  };
+
+  const handleRemoveSpriteMap = (index: number) => {
+    const map = gameConfig.spriteMaps[index];
+    if (!confirm(`Remove sprite map "${map.name}"?`)) return;
+    const spriteMaps = gameConfig.spriteMaps.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+  };
+
+  const handleChangeSpriteMapCategory = (index: number, category: 'weapon' | 'armor') => {
+    const spriteMaps = [...gameConfig.spriteMaps];
+    spriteMaps[index] = { ...spriteMaps[index], category };
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+  };
+
+  const handleOpenSpriteMap = async (ref: SpriteMapRef) => {
+    const configDir = getConfigDir();
+    if (!configDir) return;
+
+    const imgPath = `${configDir}/${ref.fileName}`.replace(/\//g, '\\');
+    const jsonPath = `${configDir}/${ref.jsonFileName}`.replace(/\//g, '\\');
+
+    let imageDataUrl = '';
+    try {
+      imageDataUrl = await window.electronAPI.readImageAsDataUrl(imgPath);
+    } catch {
+      alert(`Could not load image: ${ref.fileName}`);
+      return;
+    }
+
+    let loadedProject: SpriteMapProject = {
+      id: ref.name,
+      image: imgPath,
+      frameWidth: 64,
+      frameHeight: 64,
+      columns: 10,
+      collectionName: 'items',
+      category: ref.category,
+      items: [],
+    };
+
+    try {
+      const exists = await window.electronAPI.fileExists(jsonPath);
+      if (exists) {
+        const content = await window.electronAPI.readFile(jsonPath);
+        const data = JSON.parse(content);
+        let items: ItemDefinition[] = [];
+        const knownKeys = new Set(['id', 'image', 'frameWidth', 'frameHeight', 'columns', 'category']);
+        for (const key of Object.keys(data)) {
+          if (!knownKeys.has(key) && Array.isArray(data[key])) {
+            items = data[key];
+            break;
+          }
+        }
+        loadedProject = {
+          ...loadedProject,
+          id: data.id || ref.name,
+          frameWidth: data.frameWidth || 64,
+          frameHeight: data.frameHeight || 64,
+          columns: data.columns || 10,
+          category: data.category || ref.category,
+          items,
+        };
+      }
+    } catch {
+      // No JSON yet — open with defaults
+    }
+
+    // Auto-calculate columns
+    const img = new Image();
+    img.onload = () => {
+      const cols = Math.floor(img.width / loadedProject.frameWidth);
+      if (cols > 0) {
+        loadedProject.columns = cols;
+      }
+      appDispatch({
+        type: 'OPEN_SPRITE_MAP_TAB',
+        project: loadedProject,
+        imageDataUrl,
+        imagePath: imgPath,
+        jsonPath,
+      });
+    };
+    img.src = imageDataUrl;
+  };
+
+  // ── Build export JSON ──
   const buildExportJson = useCallback((): string => {
     const output: Record<string, unknown> = {};
     const config = gameConfig;
@@ -86,11 +208,28 @@ export function GameConfigEditor() {
     if (config.startingGold !== '' && config.startingGold !== null) output.startingGold = config.startingGold;
     if (config.levelCap !== '' && config.levelCap !== null) output.levelCap = config.levelCap;
     if (config.statCap !== '' && config.statCap !== null) output.statCap = config.statCap;
-    if (config.classes.length > 0) output.classes = config.classes;
-    if (config.races.length > 0) output.races = config.races;
+    if (config.classes.length > 0) {
+      output.classes = config.classes.map((c) => {
+        const cls: Record<string, unknown> = { name: c.name };
+        if (c.description) cls.description = c.description;
+        if (c.spriteMap) cls.spriteMap = c.spriteMap;
+        if (Object.keys(c.bonuses).length > 0) cls.bonuses = c.bonuses;
+        return cls;
+      });
+    }
+    if (config.races.length > 0) {
+      output.races = config.races.map((r) => {
+        const race: Record<string, unknown> = { name: r.name };
+        if (r.description) race.description = r.description;
+        if (Object.keys(r.bonuses).length > 0) race.bonuses = r.bonuses;
+        return race;
+      });
+    }
+    if (config.spriteMaps.length > 0) output.spriteMaps = config.spriteMaps;
     return JSON.stringify(output, null, 2);
   }, [gameConfig]);
 
+  // ── Save handler ──
   const handleSave = useCallback(async () => {
     let filePath = gameConfigPath;
     if (!filePath) {
@@ -107,6 +246,7 @@ export function GameConfigEditor() {
     }
   }, [gameConfigPath, buildExportJson, appDispatch]);
 
+  // ── Open handler ──
   const handleOpen = async () => {
     const filePath = await window.electronAPI.openJsonFileDialog();
     if (!filePath) return;
@@ -120,8 +260,22 @@ export function GameConfigEditor() {
         startingGold: data.startingGold ?? '',
         levelCap: data.levelCap ?? '',
         statCap: data.statCap ?? '',
-        classes: Array.isArray(data.classes) ? data.classes : [],
-        races: Array.isArray(data.races) ? data.races : [],
+        classes: Array.isArray(data.classes)
+          ? data.classes.map((c: Record<string, unknown>) => ({
+              name: (c.name as string) || '',
+              description: (c.description as string) || '',
+              spriteMap: c.spriteMap as SpriteMapRef | undefined,
+              bonuses: (c.bonuses as Record<string, number>) || {},
+            }))
+          : [],
+        races: Array.isArray(data.races)
+          ? data.races.map((r: Record<string, unknown>) => ({
+              name: (r.name as string) || '',
+              description: (r.description as string) || '',
+              bonuses: (r.bonuses as Record<string, number>) || {},
+            }))
+          : [],
+        spriteMaps: Array.isArray(data.spriteMaps) ? data.spriteMaps : [],
       };
       appDispatch({ type: 'SET_GAME_CONFIG', config });
       appDispatch({ type: 'SET_GAME_CONFIG_PATH', path: filePath });
@@ -130,6 +284,7 @@ export function GameConfigEditor() {
     }
   };
 
+  // ── New handler ──
   const handleNew = () => {
     if (gameConfigDirty) {
       const confirmed = confirm('Discard unsaved game config changes?');
@@ -139,7 +294,7 @@ export function GameConfigEditor() {
     appDispatch({ type: 'SET_GAME_CONFIG_PATH', path: null });
   };
 
-  // Ctrl+S
+  // ── Ctrl+S ──
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -170,76 +325,126 @@ export function GameConfigEditor() {
       )}
 
       <div className="config-form">
-        <div className="form-row">
-          <label>
-            World Name
-            <input
-              type="text"
-              value={gameConfig.worldName}
-              onChange={(e) => handleChange('worldName', e.target.value)}
-            />
-          </label>
+        {/* ── World Settings ── */}
+        <div className="config-section">
+          <h4>🌍 World Settings</h4>
+          <div className="form-row">
+            <label>
+              World Name
+              <input type="text" value={gameConfig.worldName} onChange={(e) => handleChange('worldName', e.target.value)} />
+            </label>
+          </div>
+          <div className="form-row">
+            <label>
+              Currency Name
+              <input type="text" value={gameConfig.currencyName} onChange={(e) => handleChange('currencyName', e.target.value)} />
+            </label>
+          </div>
+          <div className="form-row grid-params">
+            <label>
+              Starting Gold
+              <input type="number" value={gameConfig.startingGold} onChange={(e) => handleChange('startingGold', e.target.value === '' ? '' : Number(e.target.value))} min={0} />
+            </label>
+            <label>
+              Level Cap
+              <input type="number" value={gameConfig.levelCap} onChange={(e) => handleChange('levelCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
+            </label>
+            <label>
+              Stat Cap
+              <input type="number" value={gameConfig.statCap} onChange={(e) => handleChange('statCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
+            </label>
+          </div>
         </div>
 
-        <div className="form-row">
-          <label>
-            Currency Name
-            <input
-              type="text"
-              value={gameConfig.currencyName}
-              onChange={(e) => handleChange('currencyName', e.target.value)}
-            />
-          </label>
+        {/* ── Sprite Maps ── */}
+        <div className="config-section">
+          <div className="config-section-header">
+            <h4>🖼️ Sprite Maps</h4>
+            <button className="btn" onClick={handleAddSpriteMap}>+ Add Sprite Map</button>
+          </div>
+          {gameConfig.spriteMaps.length === 0 && (
+            <p className="placeholder-text">No sprite maps added yet.</p>
+          )}
+          {gameConfig.spriteMaps.map((ref, i) => (
+            <div key={i} className="config-list-item">
+              <div className="config-list-item-info">
+                <span className="config-list-item-name">{ref.name}</span>
+                <span className="config-list-item-detail">{ref.fileName}</span>
+              </div>
+              <select
+                value={ref.category}
+                onChange={(e) => handleChangeSpriteMapCategory(i, e.target.value as 'weapon' | 'armor')}
+                className="config-list-select"
+              >
+                <option value="weapon">Weapon</option>
+                <option value="armor">Armor</option>
+              </select>
+              <button className="btn" onClick={() => handleOpenSpriteMap(ref)}>Open</button>
+              <button className="btn btn-danger" onClick={() => handleRemoveSpriteMap(i)}>✕</button>
+            </div>
+          ))}
         </div>
 
-        <div className="form-row">
-          <label>
-            Starting Gold
-            <input
-              type="number"
-              value={gameConfig.startingGold}
-              onChange={(e) => handleChange('startingGold', e.target.value === '' ? '' : Number(e.target.value))}
-              min={0}
-            />
-          </label>
+        {/* ── Classes ── */}
+        <div className="config-section">
+          <div className="config-section-header">
+            <h4>🛡️ Classes</h4>
+            <button className="btn" onClick={handleAddClass}>+ Add Class</button>
+          </div>
+          {gameConfig.classes.length === 0 && (
+            <p className="placeholder-text">No classes defined yet.</p>
+          )}
+          {gameConfig.classes.map((cls, i) => (
+            <div key={i} className="config-list-item">
+              <div className="config-list-item-info">
+                <span className="config-list-item-name">{cls.name}</span>
+                {cls.description && <span className="config-list-item-detail">{cls.description}</span>}
+              </div>
+              <button className="btn" onClick={() => handleEditClass(i)}>Edit</button>
+              <button className="btn btn-danger" onClick={() => handleRemoveClass(i)}>✕</button>
+            </div>
+          ))}
         </div>
 
-        <div className="form-row">
-          <label>
-            Level Cap
-            <input
-              type="number"
-              value={gameConfig.levelCap}
-              onChange={(e) => handleChange('levelCap', e.target.value === '' ? '' : Number(e.target.value))}
-              min={1}
-            />
-          </label>
+        {/* ── Races ── */}
+        <div className="config-section">
+          <div className="config-section-header">
+            <h4>👤 Races</h4>
+            <button className="btn" onClick={handleAddRace}>+ Add Race</button>
+          </div>
+          {gameConfig.races.length === 0 && (
+            <p className="placeholder-text">No races defined yet.</p>
+          )}
+          {gameConfig.races.map((race, i) => (
+            <div key={i} className="config-list-item">
+              <div className="config-list-item-info">
+                <span className="config-list-item-name">{race.name}</span>
+                {race.description && <span className="config-list-item-detail">{race.description}</span>}
+              </div>
+              <button className="btn" onClick={() => handleEditRace(i)}>Edit</button>
+              <button className="btn btn-danger" onClick={() => handleRemoveRace(i)}>✕</button>
+            </div>
+          ))}
         </div>
-
-        <div className="form-row">
-          <label>
-            Stat Cap
-            <input
-              type="number"
-              value={gameConfig.statCap}
-              onChange={(e) => handleChange('statCap', e.target.value === '' ? '' : Number(e.target.value))}
-              min={1}
-            />
-          </label>
-        </div>
-
-        <DynamicList
-          label="Classes"
-          items={gameConfig.classes}
-          onChange={(items) => handleListChange('classes', items)}
-        />
-
-        <DynamicList
-          label="Races"
-          items={gameConfig.races}
-          onChange={(items) => handleListChange('races', items)}
-        />
       </div>
+
+      {/* ── Modals ── */}
+      {editingClass && (
+        <ClassRaceEditor
+          mode="class"
+          initial={editingClass.data}
+          onSave={handleSaveClass}
+          onCancel={() => setEditingClass(null)}
+        />
+      )}
+      {editingRace && (
+        <ClassRaceEditor
+          mode="race"
+          initial={editingRace.data}
+          onSave={handleSaveRace}
+          onCancel={() => setEditingRace(null)}
+        />
+      )}
     </div>
   );
 }
