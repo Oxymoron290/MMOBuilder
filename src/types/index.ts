@@ -65,9 +65,13 @@ export function createDefaultRaceDef(): RaceDef {
 
 export interface LocationDef {
   name: string;
-  district: string;
   type: string;
   npcId: string;
+}
+
+export interface DistrictDef {
+  name: string;
+  locations: LocationDef[];
 }
 
 export interface CityDef {
@@ -75,7 +79,7 @@ export interface CityDef {
   description: string;
   bannerImage: string;
   ancestralRaces: string[];
-  locations: LocationDef[];
+  districts: DistrictDef[];
 }
 
 export interface NpcDef {
@@ -98,7 +102,7 @@ export interface NpcDef {
 }
 
 export function createDefaultCityDef(): CityDef {
-  return { name: '', description: '', bannerImage: '', ancestralRaces: [], locations: [] };
+  return { name: '', description: '', bannerImage: '', ancestralRaces: [], districts: [] };
 }
 
 export function createDefaultNpcDef(): NpcDef {

@@ -90,7 +90,7 @@ export function GameConfigEditor() {
 
   const handleEditCity = (index: number) => {
     const city = gameConfig.cities[index];
-    setEditingCity({ index, data: { ...city, locations: city.locations.map((l) => ({ ...l })) } });
+    setEditingCity({ index, data: { ...city, districts: city.districts.map((d) => ({ ...d, locations: d.locations.map((l) => ({ ...l })) })) } });
   };
 
   const handleSaveCity = (data: CityDef) => {
@@ -295,10 +295,14 @@ export function GameConfigEditor() {
         if (c.description) city.description = c.description;
         if (c.bannerImage) city.bannerImage = c.bannerImage;
         if (c.ancestralRaces && c.ancestralRaces.length > 0) city.ancestralRaces = c.ancestralRaces;
-        if (c.locations.length > 0) city.locations = c.locations.map((l) => {
-          const loc: Record<string, unknown> = { name: l.name, type: l.type };
-          if (l.npcId) loc.npcId = l.npcId;
-          return loc;
+        if (c.districts.length > 0) city.districts = c.districts.map((d) => {
+          const district: Record<string, unknown> = { name: d.name };
+          if (d.locations.length > 0) district.locations = d.locations.map((l) => {
+            const loc: Record<string, unknown> = { name: l.name, type: l.type };
+            if (l.npcId) loc.npcId = l.npcId;
+            return loc;
+          });
+          return district;
         });
         return city;
       });
@@ -306,7 +310,12 @@ export function GameConfigEditor() {
     if (config.npcs.length > 0) {
       output.npcs = config.npcs.map((n) => {
         const npc: Record<string, unknown> = { name: n.name };
+        if (n.description) npc.description = n.description;
+        if (n.race) npc.race = n.race;
+        if (n.class) npc.class = n.class;
         if (n.homeCityName) npc.homeCityName = n.homeCityName;
+        if (n.portraitImage) npc.portraitImage = n.portraitImage;
+        if (n.spriteMap) npc.spriteMap = n.spriteMap;
         if (n.inventory.length > 0) npc.inventory = n.inventory;
         for (const k of ['level', 'agility', 'strength', 'dexterity', 'intelligence', 'wisdom', 'constitution', 'charisma'] as const) {
           if (n[k] !== '' && n[k] !== null && n[k] !== undefined) npc[k] = n[k];
@@ -370,17 +379,25 @@ export function GameConfigEditor() {
               description: (c.description as string) || '',
               bannerImage: (c.bannerImage as string) || '',
               ancestralRaces: Array.isArray(c.ancestralRaces) ? c.ancestralRaces as string[] : [],
-              locations: Array.isArray(c.locations) ? (c.locations as Record<string, unknown>[]).map((l) => ({
-                name: (l.name as string) || '',
-                type: (l.type as string) || 'store',
-                npcId: (l.npcId as string) || '',
+              districts: Array.isArray(c.districts) ? (c.districts as Record<string, unknown>[]).map((d) => ({
+                name: (d.name as string) || '',
+                locations: Array.isArray(d.locations) ? (d.locations as Record<string, unknown>[]).map((l) => ({
+                  name: (l.name as string) || '',
+                  type: (l.type as string) || 'store',
+                  npcId: (l.npcId as string) || '',
+                })) : [],
               })) : [],
             }))
           : [],
         npcs: Array.isArray(data.npcs)
           ? data.npcs.map((n: Record<string, unknown>) => ({
               name: (n.name as string) || '',
+              description: (n.description as string) || '',
+              race: (n.race as string) || '',
+              class: (n.class as string) || '',
               homeCityName: (n.homeCityName as string) || '',
+              portraitImage: (n.portraitImage as string) || '',
+              spriteMap: n.spriteMap || undefined,
               inventory: Array.isArray(n.inventory) ? n.inventory : [],
               level: n.level ?? '',
               agility: n.agility ?? '',
@@ -563,7 +580,7 @@ export function GameConfigEditor() {
                   <div className="config-list-item-info">
                     <span className="config-list-item-name">{city.name}</span>
                     <span className="config-list-item-detail">
-                      {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
+                      {city.districts.length} district{city.districts.length !== 1 ? 's' : ''}
                       {city.ancestralRaces.length > 0 && ` · ${city.ancestralRaces.join(', ')}`}
                     </span>
                   </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/ProjectContext';
-import { CityDef, LocationDef, LOCATION_TYPES } from '../types';
+import { CityDef, DistrictDef, LocationDef, LOCATION_TYPES } from '../types';
 
 interface CityEditorProps {
   initial: CityDef;
@@ -14,7 +14,7 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
     ...initial,
     description: initial.description || '',
     ancestralRaces: [...(initial.ancestralRaces || [])],
-    locations: initial.locations.map((l) => ({ ...l })),
+    districts: (initial.districts || []).map((d) => ({ ...d, locations: d.locations.map((l) => ({ ...l })) })),
   });
 
   const handleChange = (field: keyof CityDef, value: string) => {
@@ -38,23 +38,49 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
     setForm((prev) => ({ ...prev, bannerImage: fileName }));
   };
 
-  const handleLocationChange = (i: number, field: keyof LocationDef, value: string) => {
-    const locs = [...form.locations];
-    locs[i] = { ...locs[i], [field]: value };
-    setForm((prev) => ({ ...prev, locations: locs }));
+  // ── District handlers ──
+  const handleAddDistrict = () => {
+    setForm((prev) => ({ ...prev, districts: [...prev.districts, { name: '', locations: [] }] }));
   };
 
-  const handleAddLocation = () => {
-    setForm((prev) => ({ ...prev, locations: [...prev.locations, { name: '', district: '', type: 'store', npcId: '' }] }));
+  const handleDistrictNameChange = (di: number, value: string) => {
+    const districts = prev(form.districts);
+    districts[di] = { ...districts[di], name: value };
+    setForm((p) => ({ ...p, districts }));
   };
 
-  const handleRemoveLocation = (i: number) => {
-    setForm((prev) => ({ ...prev, locations: prev.locations.filter((_, idx) => idx !== i) }));
+  const handleRemoveDistrict = (di: number) => {
+    setForm((prev) => ({ ...prev, districts: prev.districts.filter((_, i) => i !== di) }));
+  };
+
+  // ── Location handlers ──
+  const handleAddLocation = (di: number) => {
+    const districts = deepCopy(form.districts);
+    districts[di].locations.push({ name: '', type: 'store', npcId: '' });
+    setForm((p) => ({ ...p, districts }));
+  };
+
+  const handleLocationChange = (di: number, li: number, field: keyof LocationDef, value: string) => {
+    const districts = deepCopy(form.districts);
+    districts[di].locations[li] = { ...districts[di].locations[li], [field]: value };
+    setForm((p) => ({ ...p, districts }));
+  };
+
+  const handleRemoveLocation = (di: number, li: number) => {
+    const districts = deepCopy(form.districts);
+    districts[di].locations.splice(li, 1);
+    setForm((p) => ({ ...p, districts }));
   };
 
   const handleSave = () => {
     if (!form.name.trim()) { alert('City name is required.'); return; }
-    onSave({ ...form, locations: form.locations.filter((l) => l.name.trim()) });
+    const cleaned: CityDef = {
+      ...form,
+      districts: form.districts
+        .filter((d) => d.name.trim())
+        .map((d) => ({ ...d, locations: d.locations.filter((l) => l.name.trim()) })),
+    };
+    onSave(cleaned);
   };
 
   return (
@@ -125,46 +151,55 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
 
           <div className="config-section" style={{ borderTop: 'none', marginTop: '8px', paddingTop: 0 }}>
             <div className="config-section-header">
-              <h4>📍 Locations</h4>
-              <button className="btn" onClick={handleAddLocation}>+ Add Location</button>
+              <h4>🏘️ Districts</h4>
+              <button className="btn" onClick={handleAddDistrict}>+ Add District</button>
             </div>
-            {form.locations.length === 0 && <p className="placeholder-text">No locations yet.</p>}
-            {form.locations.map((loc, i) => (
-              <div key={i} className="location-row">
-                <input
-                  type="text"
-                  value={loc.name}
-                  onChange={(e) => handleLocationChange(i, 'name', e.target.value)}
-                  placeholder="Location name"
-                  className="location-name-input"
-                />
-                <input
-                  type="text"
-                  value={loc.district || ''}
-                  onChange={(e) => handleLocationChange(i, 'district', e.target.value)}
-                  placeholder="District"
-                  className="location-name-input"
-                />
-                <select
-                  value={loc.type}
-                  onChange={(e) => handleLocationChange(i, 'type', e.target.value)}
-                  className="config-list-select"
-                >
-                  {LOCATION_TYPES.map((t) => (
-                    <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
-                  ))}
-                </select>
-                <select
-                  value={loc.npcId}
-                  onChange={(e) => handleLocationChange(i, 'npcId', e.target.value)}
-                  className="config-list-select"
-                >
-                  <option value="">— NPC —</option>
-                  {appState.gameConfig.npcs.map((npc, ni) => (
-                    <option key={ni} value={npc.name}>{npc.name}</option>
-                  ))}
-                </select>
-                <button className="btn btn-danger" onClick={() => handleRemoveLocation(i)}>✕</button>
+            {form.districts.length === 0 && <p className="placeholder-text">No districts yet.</p>}
+            {form.districts.map((district, di) => (
+              <div key={di} className="district-block">
+                <div className="district-header">
+                  <input
+                    type="text"
+                    value={district.name}
+                    onChange={(e) => handleDistrictNameChange(di, e.target.value)}
+                    placeholder="District name"
+                    className="district-name-input"
+                  />
+                  <button className="btn" onClick={() => handleAddLocation(di)}>+ Location</button>
+                  <button className="btn btn-danger" onClick={() => handleRemoveDistrict(di)}>✕</button>
+                </div>
+                {district.locations.length === 0 && <p className="placeholder-text" style={{ marginLeft: '16px' }}>No locations in this district.</p>}
+                {district.locations.map((loc, li) => (
+                  <div key={li} className="location-row" style={{ marginLeft: '16px' }}>
+                    <input
+                      type="text"
+                      value={loc.name}
+                      onChange={(e) => handleLocationChange(di, li, 'name', e.target.value)}
+                      placeholder="Location name"
+                      className="location-name-input"
+                    />
+                    <select
+                      value={loc.type}
+                      onChange={(e) => handleLocationChange(di, li, 'type', e.target.value)}
+                      className="config-list-select"
+                    >
+                      {LOCATION_TYPES.map((t) => (
+                        <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={loc.npcId}
+                      onChange={(e) => handleLocationChange(di, li, 'npcId', e.target.value)}
+                      className="config-list-select"
+                    >
+                      <option value="">— NPC —</option>
+                      {appState.gameConfig.npcs.map((npc, ni) => (
+                        <option key={ni} value={npc.name}>{npc.name}</option>
+                      ))}
+                    </select>
+                    <button className="btn btn-danger" onClick={() => handleRemoveLocation(di, li)}>✕</button>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -177,4 +212,12 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
       </div>
     </div>
   );
+}
+
+function deepCopy(districts: DistrictDef[]): DistrictDef[] {
+  return districts.map((d) => ({ ...d, locations: d.locations.map((l) => ({ ...l })) }));
+}
+
+function prev(districts: DistrictDef[]): DistrictDef[] {
+  return deepCopy(districts);
 }
