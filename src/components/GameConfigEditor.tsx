@@ -430,152 +430,160 @@ export function GameConfigEditor() {
         </div>
       )}
 
-      <div className="config-form">
-        {/* ── World Settings ── */}
-        <div className="config-section">
-          <h4>🌍 World Settings</h4>
-          <div className="form-row">
-            <label>
-              World Name
-              <input type="text" value={gameConfig.worldName} onChange={(e) => handleChange('worldName', e.target.value)} />
-            </label>
+      <div className="config-grid">
+        <div className="config-column">
+          {/* ── World Settings ── */}
+          <div className="config-section">
+            <h4>🌍 World Settings</h4>
+            <div className="form-row">
+              <label>
+                World Name
+                <input type="text" value={gameConfig.worldName} onChange={(e) => handleChange('worldName', e.target.value)} />
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                Currency Name
+                <input type="text" value={gameConfig.currencyName} onChange={(e) => handleChange('currencyName', e.target.value)} />
+              </label>
+            </div>
+            <div className="form-row grid-params">
+              <label>
+                Starting Gold
+                <input type="number" value={gameConfig.startingGold} onChange={(e) => handleChange('startingGold', e.target.value === '' ? '' : Number(e.target.value))} min={0} />
+              </label>
+              <label>
+                Level Cap
+                <input type="number" value={gameConfig.levelCap} onChange={(e) => handleChange('levelCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
+              </label>
+              <label>
+                Stat Cap
+                <input type="number" value={gameConfig.statCap} onChange={(e) => handleChange('statCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
+              </label>
+            </div>
           </div>
-          <div className="form-row">
-            <label>
-              Currency Name
-              <input type="text" value={gameConfig.currencyName} onChange={(e) => handleChange('currencyName', e.target.value)} />
-            </label>
-          </div>
-          <div className="form-row grid-params">
-            <label>
-              Starting Gold
-              <input type="number" value={gameConfig.startingGold} onChange={(e) => handleChange('startingGold', e.target.value === '' ? '' : Number(e.target.value))} min={0} />
-            </label>
-            <label>
-              Level Cap
-              <input type="number" value={gameConfig.levelCap} onChange={(e) => handleChange('levelCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
-            </label>
-            <label>
-              Stat Cap
-              <input type="number" value={gameConfig.statCap} onChange={(e) => handleChange('statCap', e.target.value === '' ? '' : Number(e.target.value))} min={1} />
-            </label>
+
+          {/* ── Inventory Items (Sprite Maps) ── */}
+          <div className="config-section">
+            <div className="config-section-header">
+              <h4>🖼️ Inventory Items</h4>
+              <button className="btn" onClick={handleAddSpriteMap}>+ Add</button>
+            </div>
+            {gameConfig.inventoryItems.length === 0 && (
+              <p className="placeholder-text">No sprite maps added yet.</p>
+            )}
+            {gameConfig.inventoryItems.map((ref, i) => (
+              <div key={i} className="config-list-item">
+                <div className="config-list-item-info">
+                  <span className="config-list-item-name">{ref.name}</span>
+                  <span className="config-list-item-detail">{ref.fileName}</span>
+                </div>
+                <select
+                  value={ref.category}
+                  onChange={(e) => handleChangeSpriteMapCategory(i, e.target.value as 'weapon' | 'armor')}
+                  className="config-list-select"
+                >
+                  <option value="weapon">Weapon</option>
+                  <option value="armor">Armor</option>
+                </select>
+                <button className="btn" onClick={() => handleOpenSpriteMap(ref)}>Open</button>
+                <button className="btn btn-danger" onClick={() => handleRemoveSpriteMap(i)}>✕</button>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* ── Sprite Maps ── */}
-        <div className="config-section">
-          <div className="config-section-header">
-            <h4>🖼️ Sprite Maps</h4>
-            <button className="btn" onClick={handleAddSpriteMap}>+ Add Sprite Map</button>
-          </div>
-          {gameConfig.inventoryItems.length === 0 && (
-            <p className="placeholder-text">No sprite maps added yet.</p>
-          )}
-          {gameConfig.inventoryItems.map((ref, i) => (
-            <div key={i} className="config-list-item">
-              <div className="config-list-item-info">
-                <span className="config-list-item-name">{ref.name}</span>
-                <span className="config-list-item-detail">{ref.fileName}</span>
+        <div className="config-column">
+          <div className="config-row-pair">
+            {/* ── Classes ── */}
+            <div className="config-section">
+              <div className="config-section-header">
+                <h4>🛡️ Classes</h4>
+                <button className="btn" onClick={handleAddClass}>+ Add</button>
               </div>
-              <select
-                value={ref.category}
-                onChange={(e) => handleChangeSpriteMapCategory(i, e.target.value as 'weapon' | 'armor')}
-                className="config-list-select"
-              >
-                <option value="weapon">Weapon</option>
-                <option value="armor">Armor</option>
-              </select>
-              <button className="btn" onClick={() => handleOpenSpriteMap(ref)}>Open</button>
-              <button className="btn btn-danger" onClick={() => handleRemoveSpriteMap(i)}>✕</button>
+              {gameConfig.classes.length === 0 && (
+                <p className="placeholder-text">No classes defined yet.</p>
+              )}
+              {gameConfig.classes.map((cls, i) => (
+                <div key={i} className="config-list-item">
+                  <div className="config-list-item-info">
+                    <span className="config-list-item-name">{cls.name}</span>
+                    {cls.description && <span className="config-list-item-detail">{cls.description}</span>}
+                  </div>
+                  <button className="btn" onClick={() => handleEditClass(i)}>Edit</button>
+                  <button className="btn btn-danger" onClick={() => handleRemoveClass(i)}>✕</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* ── Classes ── */}
-        <div className="config-section">
-          <div className="config-section-header">
-            <h4>🛡️ Classes</h4>
-            <button className="btn" onClick={handleAddClass}>+ Add Class</button>
-          </div>
-          {gameConfig.classes.length === 0 && (
-            <p className="placeholder-text">No classes defined yet.</p>
-          )}
-          {gameConfig.classes.map((cls, i) => (
-            <div key={i} className="config-list-item">
-              <div className="config-list-item-info">
-                <span className="config-list-item-name">{cls.name}</span>
-                {cls.description && <span className="config-list-item-detail">{cls.description}</span>}
+            {/* ── Races ── */}
+            <div className="config-section">
+              <div className="config-section-header">
+                <h4>👤 Races</h4>
+                <button className="btn" onClick={handleAddRace}>+ Add</button>
               </div>
-              <button className="btn" onClick={() => handleEditClass(i)}>Edit</button>
-              <button className="btn btn-danger" onClick={() => handleRemoveClass(i)}>✕</button>
+              {gameConfig.races.length === 0 && (
+                <p className="placeholder-text">No races defined yet.</p>
+              )}
+              {gameConfig.races.map((race, i) => (
+                <div key={i} className="config-list-item">
+                  <div className="config-list-item-info">
+                    <span className="config-list-item-name">{race.name}</span>
+                    {race.description && <span className="config-list-item-detail">{race.description}</span>}
+                  </div>
+                  <button className="btn" onClick={() => handleEditRace(i)}>Edit</button>
+                  <button className="btn btn-danger" onClick={() => handleRemoveRace(i)}>✕</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
 
-        {/* ── Races ── */}
-        <div className="config-section">
-          <div className="config-section-header">
-            <h4>👤 Races</h4>
-            <button className="btn" onClick={handleAddRace}>+ Add Race</button>
-          </div>
-          {gameConfig.races.length === 0 && (
-            <p className="placeholder-text">No races defined yet.</p>
-          )}
-          {gameConfig.races.map((race, i) => (
-            <div key={i} className="config-list-item">
-              <div className="config-list-item-info">
-                <span className="config-list-item-name">{race.name}</span>
-                {race.description && <span className="config-list-item-detail">{race.description}</span>}
+          <div className="config-row-pair">
+            {/* ── Cities ── */}
+            <div className="config-section">
+              <div className="config-section-header">
+                <h4>🏙️ Cities</h4>
+                <button className="btn" onClick={handleAddCity}>+ Add</button>
               </div>
-              <button className="btn" onClick={() => handleEditRace(i)}>Edit</button>
-              <button className="btn btn-danger" onClick={() => handleRemoveRace(i)}>✕</button>
+              {gameConfig.cities.length === 0 && (
+                <p className="placeholder-text">No cities defined yet.</p>
+              )}
+              {gameConfig.cities.map((city, i) => (
+                <div key={i} className="config-list-item">
+                  <div className="config-list-item-info">
+                    <span className="config-list-item-name">{city.name}</span>
+                    <span className="config-list-item-detail">
+                      {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
+                      {city.ancestralRaces.length > 0 && ` · ${city.ancestralRaces.join(', ')}`}
+                    </span>
+                  </div>
+                  <button className="btn" onClick={() => handleEditCity(i)}>Edit</button>
+                  <button className="btn btn-danger" onClick={() => handleRemoveCity(i)}>✕</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* ── Cities ── */}
-        <div className="config-section">
-          <div className="config-section-header">
-            <h4>🏙️ Cities</h4>
-            <button className="btn" onClick={handleAddCity}>+ Add City</button>
-          </div>
-          {gameConfig.cities.length === 0 && (
-            <p className="placeholder-text">No cities defined yet.</p>
-          )}
-          {gameConfig.cities.map((city, i) => (
-            <div key={i} className="config-list-item">
-              <div className="config-list-item-info">
-                <span className="config-list-item-name">{city.name}</span>
-                <span className="config-list-item-detail">
-                  {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
-                  {city.ancestralRaces.length > 0 && ` · ${city.ancestralRaces.join(', ')}`}
-                </span>
+            {/* ── NPCs ── */}
+            <div className="config-section">
+              <div className="config-section-header">
+                <h4>👤 NPCs</h4>
+                <button className="btn" onClick={handleAddNpc}>+ Add</button>
               </div>
-              <button className="btn" onClick={() => handleEditCity(i)}>Edit</button>
-              <button className="btn btn-danger" onClick={() => handleRemoveCity(i)}>✕</button>
+              {gameConfig.npcs.length === 0 && (
+                <p className="placeholder-text">No NPCs defined yet.</p>
+              )}
+              {gameConfig.npcs.map((npc, i) => (
+                <div key={i} className="config-list-item">
+                  <div className="config-list-item-info">
+                    <span className="config-list-item-name">{npc.name}</span>
+                    {npc.homeCityName && <span className="config-list-item-detail">{npc.homeCityName}</span>}
+                  </div>
+                  <button className="btn" onClick={() => handleOpenNpc(i)}>Open</button>
+                  <button className="btn btn-danger" onClick={() => handleRemoveNpc(i)}>✕</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {/* ── NPCs ── */}
-        <div className="config-section">
-          <div className="config-section-header">
-            <h4>👤 NPCs</h4>
-            <button className="btn" onClick={handleAddNpc}>+ Add NPC</button>
           </div>
-          {gameConfig.npcs.length === 0 && (
-            <p className="placeholder-text">No NPCs defined yet.</p>
-          )}
-          {gameConfig.npcs.map((npc, i) => (
-            <div key={i} className="config-list-item">
-              <div className="config-list-item-info">
-                <span className="config-list-item-name">{npc.name}</span>
-                {npc.homeCityName && <span className="config-list-item-detail">{npc.homeCityName}</span>}
-              </div>
-              <button className="btn" onClick={() => handleOpenNpc(i)}>Open</button>
-              <button className="btn btn-danger" onClick={() => handleRemoveNpc(i)}>✕</button>
-            </div>
-          ))}
         </div>
       </div>
 
