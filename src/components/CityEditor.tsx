@@ -45,7 +45,7 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
   };
 
   const handleAddLocation = () => {
-    setForm((prev) => ({ ...prev, locations: [...prev.locations, { name: '', type: 'store', npcId: '' }] }));
+    setForm((prev) => ({ ...prev, locations: [...prev.locations, { name: '', district: '', type: 'store', npcId: '' }] }));
   };
 
   const handleRemoveLocation = (i: number) => {
@@ -136,6 +136,13 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
                   value={loc.name}
                   onChange={(e) => handleLocationChange(i, 'name', e.target.value)}
                   placeholder="Location name"
+                  className="location-name-input"
+                />
+                <input
+                  type="text"
+                  value={loc.district || ''}
+                  onChange={(e) => handleLocationChange(i, 'district', e.target.value)}
+                  placeholder="District"
                   className="location-name-input"
                 />
                 <select

@@ -65,6 +65,7 @@ export function createDefaultRaceDef(): RaceDef {
 
 export interface LocationDef {
   name: string;
+  district: string;
   type: string;
   npcId: string;
 }
