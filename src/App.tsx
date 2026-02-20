@@ -7,6 +7,8 @@ import { SpriteGrid } from './components/SpriteGrid';
 import { FramePreview } from './components/FramePreview';
 import { ItemEditor } from './components/ItemEditor';
 import { GameConfigEditor } from './components/GameConfigEditor';
+import { CityEditor } from './components/CityEditor';
+import { NpcEditor } from './components/NpcEditor';
 import './styles/app.css';
 
 function TabContent() {
@@ -18,6 +20,26 @@ function TabContent() {
         <div className="game-config-container">
           <GameConfigEditor />
         </div>
+      </div>
+    );
+  }
+
+  // City tab
+  const cityMatch = appState.activeTabId.match(/^city-(\d+)$/);
+  if (cityMatch) {
+    return (
+      <div className="main-layout">
+        <CityEditor cityIndex={Number(cityMatch[1])} />
+      </div>
+    );
+  }
+
+  // NPC tab
+  const npcMatch = appState.activeTabId.match(/^npc-(\d+)$/);
+  if (npcMatch) {
+    return (
+      <div className="main-layout">
+        <NpcEditor npcIndex={Number(npcMatch[1])} />
       </div>
     );
   }

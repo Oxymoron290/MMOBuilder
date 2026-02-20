@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { SpriteMapProject, ItemDefinition, createDefaultItem, GameConfig, createDefaultGameConfig, SpriteMapRef, ClassDef, RaceDef } from '../types';
+import { SpriteMapProject, ItemDefinition, createDefaultItem, GameConfig, createDefaultGameConfig, SpriteMapRef, ClassDef, RaceDef, CityDef, NpcDef } from '../types';
 
 // ── Per-tab project state (unchanged from before) ──
 
@@ -170,7 +170,9 @@ type AppAction =
   | { type: 'UPDATE_GAME_CONFIG'; updates: Partial<GameConfig> }
   | { type: 'SET_GAME_CONFIG_PATH'; path: string | null }
   | { type: 'SET_GAME_CONFIG_DIRTY'; dirty: boolean }
-  | { type: 'OPEN_SPRITE_MAP_TAB'; project: SpriteMapProject; imageDataUrl: string; imagePath: string; jsonPath: string };
+  | { type: 'OPEN_SPRITE_MAP_TAB'; project: SpriteMapProject; imageDataUrl: string; imagePath: string; jsonPath: string }
+  | { type: 'OPEN_CITY_TAB'; index: number }
+  | { type: 'OPEN_NPC_TAB'; index: number };
 
 let nextTabId = 1;
 function generateTabId(): string {
@@ -254,6 +256,28 @@ function appReducer(state: AppState, action: AppAction): AppState {
       };
       newTab.label = action.project.id || 'Untitled';
       return { ...state, tabs: [...state.tabs, newTab], activeTabId: newTab.id };
+    }
+    case 'OPEN_CITY_TAB': {
+      const cityTabId = `city-${action.index}`;
+      const existingCity = state.tabs.find((t) => t.id === cityTabId);
+      if (existingCity) return { ...state, activeTabId: cityTabId };
+      const cityTab: TabState = {
+        id: cityTabId,
+        label: `🏙️ ${state.gameConfig.cities[action.index]?.name || 'City'}`,
+        projectState: { ...initialProjectState },
+      };
+      return { ...state, tabs: [...state.tabs, cityTab], activeTabId: cityTabId };
+    }
+    case 'OPEN_NPC_TAB': {
+      const npcTabId = `npc-${action.index}`;
+      const existingNpc = state.tabs.find((t) => t.id === npcTabId);
+      if (existingNpc) return { ...state, activeTabId: npcTabId };
+      const npcTab: TabState = {
+        id: npcTabId,
+        label: `👤 ${state.gameConfig.npcs[action.index]?.name || 'NPC'}`,
+        projectState: { ...initialProjectState },
+      };
+      return { ...state, tabs: [...state.tabs, npcTab], activeTabId: npcTabId };
     }
     default:
       return state;

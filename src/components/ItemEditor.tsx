@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useProject, createDefaultItem } from '../context/ProjectContext';
+import { useProject, useApp, createDefaultItem } from '../context/ProjectContext';
 import { ItemDefinition } from '../types';
 
 const ITEM_FIELDS_TOP: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
@@ -12,8 +12,6 @@ const ARMOR_TYPE_OPTIONS = ['', 'helmet', 'body armor', 'gloves', 'boots'];
 const ARMOR_WEIGHT_OPTIONS = ['', 'heavy', 'light', 'none'];
 
 const ITEM_FIELDS_MID: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
-  { key: 'race', label: 'Race', type: 'text' },
-  { key: 'iclass', label: 'Class', type: 'text' },
   { key: 'cost', label: 'Cost', type: 'text' },
 ];
 
@@ -68,7 +66,9 @@ function extractFrameAsBase64(
 
 export function ItemEditor() {
   const { state, dispatch } = useProject();
+  const { appState } = useApp();
   const { project, selectedFrameIndex, imageDataUrl, drafts } = state;
+  const gameConfig = appState.gameConfig;
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(false);
@@ -302,6 +302,28 @@ export function ItemEditor() {
               <option value="">— Select Tier —</option>
               {TIER_OPTIONS.filter(t => t).map((t) => (
                 <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="form-row">
+          <label>
+            Race
+            <select value={formData.race} onChange={(e) => handleChange('race', e.target.value)}>
+              <option value="">— Select Race —</option>
+              {gameConfig.races.map((r) => (
+                <option key={r.name} value={r.name}>{r.name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="form-row">
+          <label>
+            Class
+            <select value={formData.iclass} onChange={(e) => handleChange('iclass', e.target.value)}>
+              <option value="">— Select Class —</option>
+              {gameConfig.classes.map((c) => (
+                <option key={c.name} value={c.name}>{c.name}</option>
               ))}
             </select>
           </label>

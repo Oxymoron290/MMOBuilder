@@ -36,6 +36,8 @@ export interface GameConfig {
   classes: ClassDef[];
   races: RaceDef[];
   spriteMaps: SpriteMapRef[];
+  cities: CityDef[];
+  npcs: NpcDef[];
 }
 
 export function createDefaultGameConfig(): GameConfig {
@@ -48,6 +50,8 @@ export function createDefaultGameConfig(): GameConfig {
     classes: [],
     races: [],
     spriteMaps: [],
+    cities: [],
+    npcs: [],
   };
 }
 
@@ -58,6 +62,53 @@ export function createDefaultClassDef(): ClassDef {
 export function createDefaultRaceDef(): RaceDef {
   return { name: '', description: '', bonuses: {} };
 }
+
+export interface LocationDef {
+  name: string;
+  type: string;
+  npcId: string;
+}
+
+export interface CityDef {
+  name: string;
+  bannerImage: string;
+  locations: LocationDef[];
+}
+
+export interface NpcDef {
+  name: string;
+  homeCityName: string;
+  inventory: string[];
+  level: number | '';
+  agility: number | '';
+  strength: number | '';
+  dexterity: number | '';
+  intelligence: number | '';
+  wisdom: number | '';
+  constitution: number | '';
+  charisma: number | '';
+}
+
+export function createDefaultCityDef(): CityDef {
+  return { name: '', bannerImage: '', locations: [] };
+}
+
+export function createDefaultNpcDef(): NpcDef {
+  return {
+    name: '', homeCityName: '', inventory: [],
+    level: '', agility: '', strength: '', dexterity: '',
+    intelligence: '', wisdom: '', constitution: '', charisma: '',
+  };
+}
+
+export const NPC_STAT_FIELDS = [
+  'level', 'agility', 'strength', 'dexterity',
+  'intelligence', 'wisdom', 'constitution', 'charisma',
+] as const;
+
+export const LOCATION_TYPES = [
+  'store', 'arena', 'healer', 'blacksmith', 'tavern', 'guild', 'temple', 'other',
+] as const;
 
 export interface ItemDefinition {
   id: string;

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/ProjectContext';
 import {
   GameConfig, createDefaultGameConfig, createDefaultClassDef, createDefaultRaceDef,
-  ClassDef, RaceDef, SpriteMapRef, SpriteMapProject, ItemDefinition,
+  createDefaultCityDef, createDefaultNpcDef,
+  ClassDef, RaceDef, SpriteMapRef, SpriteMapProject, ItemDefinition, CityDef, NpcDef,
 } from '../types';
 import { ClassRaceEditor } from './ClassRaceEditor';
 
@@ -76,6 +77,49 @@ export function GameConfigEditor() {
     if (!confirm(`Remove race "${race.name}"?`)) return;
     const races = gameConfig.races.filter((_, i) => i !== index);
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { races } });
+  };
+
+  // ── Cities ──
+  const handleAddCity = () => {
+    const cities = [...gameConfig.cities, { ...createDefaultCityDef(), name: `City ${gameConfig.cities.length + 1}` }];
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
+  };
+
+  const handleOpenCity = (index: number) => {
+    appDispatch({ type: 'OPEN_CITY_TAB', index });
+  };
+
+  const handleRemoveCity = (index: number) => {
+    const city = gameConfig.cities[index];
+    if (!confirm(`Remove city "${city.name}"?`)) return;
+    const cities = gameConfig.cities.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
+    // Close tab if open
+    const tabId = `city-${index}`;
+    if (appState.tabs.find((t) => t.id === tabId)) {
+      appDispatch({ type: 'CLOSE_TAB', tabId });
+    }
+  };
+
+  // ── NPCs ──
+  const handleAddNpc = () => {
+    const npcs = [...gameConfig.npcs, { ...createDefaultNpcDef(), name: `NPC ${gameConfig.npcs.length + 1}` }];
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { npcs } });
+  };
+
+  const handleOpenNpc = (index: number) => {
+    appDispatch({ type: 'OPEN_NPC_TAB', index });
+  };
+
+  const handleRemoveNpc = (index: number) => {
+    const npc = gameConfig.npcs[index];
+    if (!confirm(`Remove NPC "${npc.name}"?`)) return;
+    const npcs = gameConfig.npcs.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { npcs } });
+    const tabId = `npc-${index}`;
+    if (appState.tabs.find((t) => t.id === tabId)) {
+      appDispatch({ type: 'CLOSE_TAB', tabId });
+    }
   };
 
   // ── Sprite Maps ──
@@ -226,6 +270,29 @@ export function GameConfigEditor() {
       });
     }
     if (config.spriteMaps.length > 0) output.spriteMaps = config.spriteMaps;
+    if (config.cities.length > 0) {
+      output.cities = config.cities.map((c) => {
+        const city: Record<string, unknown> = { name: c.name };
+        if (c.bannerImage) city.bannerImage = c.bannerImage;
+        if (c.locations.length > 0) city.locations = c.locations.map((l) => {
+          const loc: Record<string, unknown> = { name: l.name, type: l.type };
+          if (l.npcId) loc.npcId = l.npcId;
+          return loc;
+        });
+        return city;
+      });
+    }
+    if (config.npcs.length > 0) {
+      output.npcs = config.npcs.map((n) => {
+        const npc: Record<string, unknown> = { name: n.name };
+        if (n.homeCityName) npc.homeCityName = n.homeCityName;
+        if (n.inventory.length > 0) npc.inventory = n.inventory;
+        for (const k of ['level', 'agility', 'strength', 'dexterity', 'intelligence', 'wisdom', 'constitution', 'charisma'] as const) {
+          if (n[k] !== '' && n[k] !== null && n[k] !== undefined) npc[k] = n[k];
+        }
+        return npc;
+      });
+    }
     return JSON.stringify(output, null, 2);
   }, [gameConfig]);
 
@@ -276,6 +343,32 @@ export function GameConfigEditor() {
             }))
           : [],
         spriteMaps: Array.isArray(data.spriteMaps) ? data.spriteMaps : [],
+        cities: Array.isArray(data.cities)
+          ? data.cities.map((c: Record<string, unknown>) => ({
+              name: (c.name as string) || '',
+              bannerImage: (c.bannerImage as string) || '',
+              locations: Array.isArray(c.locations) ? (c.locations as Record<string, unknown>[]).map((l) => ({
+                name: (l.name as string) || '',
+                type: (l.type as string) || 'store',
+                npcId: (l.npcId as string) || '',
+              })) : [],
+            }))
+          : [],
+        npcs: Array.isArray(data.npcs)
+          ? data.npcs.map((n: Record<string, unknown>) => ({
+              name: (n.name as string) || '',
+              homeCityName: (n.homeCityName as string) || '',
+              inventory: Array.isArray(n.inventory) ? n.inventory : [],
+              level: n.level ?? '',
+              agility: n.agility ?? '',
+              strength: n.strength ?? '',
+              dexterity: n.dexterity ?? '',
+              intelligence: n.intelligence ?? '',
+              wisdom: n.wisdom ?? '',
+              constitution: n.constitution ?? '',
+              charisma: n.charisma ?? '',
+            }))
+          : [],
       };
       appDispatch({ type: 'SET_GAME_CONFIG', config });
       appDispatch({ type: 'SET_GAME_CONFIG_PATH', path: filePath });
@@ -423,6 +516,50 @@ export function GameConfigEditor() {
               </div>
               <button className="btn" onClick={() => handleEditRace(i)}>Edit</button>
               <button className="btn btn-danger" onClick={() => handleRemoveRace(i)}>✕</button>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Cities ── */}
+        <div className="config-section">
+          <div className="config-section-header">
+            <h4>🏙️ Cities</h4>
+            <button className="btn" onClick={handleAddCity}>+ Add City</button>
+          </div>
+          {gameConfig.cities.length === 0 && (
+            <p className="placeholder-text">No cities defined yet.</p>
+          )}
+          {gameConfig.cities.map((city, i) => (
+            <div key={i} className="config-list-item">
+              <div className="config-list-item-info">
+                <span className="config-list-item-name">{city.name}</span>
+                <span className="config-list-item-detail">
+                  {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
+                </span>
+              </div>
+              <button className="btn" onClick={() => handleOpenCity(i)}>Open</button>
+              <button className="btn btn-danger" onClick={() => handleRemoveCity(i)}>✕</button>
+            </div>
+          ))}
+        </div>
+
+        {/* ── NPCs ── */}
+        <div className="config-section">
+          <div className="config-section-header">
+            <h4>👤 NPCs</h4>
+            <button className="btn" onClick={handleAddNpc}>+ Add NPC</button>
+          </div>
+          {gameConfig.npcs.length === 0 && (
+            <p className="placeholder-text">No NPCs defined yet.</p>
+          )}
+          {gameConfig.npcs.map((npc, i) => (
+            <div key={i} className="config-list-item">
+              <div className="config-list-item-info">
+                <span className="config-list-item-name">{npc.name}</span>
+                {npc.homeCityName && <span className="config-list-item-detail">{npc.homeCityName}</span>}
+              </div>
+              <button className="btn" onClick={() => handleOpenNpc(i)}>Open</button>
+              <button className="btn btn-danger" onClick={() => handleRemoveNpc(i)}>✕</button>
             </div>
           ))}
         </div>
