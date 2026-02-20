@@ -1,10 +1,11 @@
 import React from 'react';
-import { useApp } from '../context/ProjectContext';
+import { useApp, GAME_CONFIG_TAB_ID } from '../context/ProjectContext';
 
-export const GAME_CONFIG_TAB_ID = 'game-config';
+export { GAME_CONFIG_TAB_ID };
 
 export function TabBar() {
   const { appState, appDispatch } = useApp();
+  const hasProject = !!appState.gameConfigPath;
 
   const handleClose = (tabId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -30,7 +31,7 @@ export function TabBar() {
       >
         <span className="tab-label">⚙ Game Config</span>
       </div>
-      {appState.tabs.map((tab) => (
+      {hasProject && appState.tabs.map((tab) => (
         <div
           key={tab.id}
           className={`tab ${tab.id === appState.activeTabId ? 'tab-active' : ''}`}
@@ -46,13 +47,15 @@ export function TabBar() {
           </button>
         </div>
       ))}
-      <button
-        className="tab-add"
-        onClick={() => appDispatch({ type: 'ADD_TAB' })}
-        title="New sprite map tab"
-      >
-        +
-      </button>
+      {hasProject && (
+        <button
+          className="tab-add"
+          onClick={() => appDispatch({ type: 'ADD_TAB' })}
+          title="New sprite map tab"
+        >
+          +
+        </button>
+      )}
     </div>
   );
 }

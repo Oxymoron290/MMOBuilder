@@ -145,6 +145,8 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
 
 // ── Multi-tab state ──
 
+export const GAME_CONFIG_TAB_ID = 'game-config';
+
 export interface TabState {
   id: string;
   label: string;
@@ -188,10 +190,9 @@ function getTabLabel(ps: ProjectState): string {
   return 'Untitled';
 }
 
-const firstTab = createTab();
 const initialAppState: AppState = {
-  tabs: [firstTab],
-  activeTabId: firstTab.id,
+  tabs: [],
+  activeTabId: GAME_CONFIG_TAB_ID,
   gameConfig: createDefaultGameConfig(),
   gameConfigPath: null,
   gameConfigDirty: false,
@@ -205,14 +206,14 @@ function appReducer(state: AppState, action: AppAction): AppState {
     }
     case 'CLOSE_TAB': {
       const remaining = state.tabs.filter((t) => t.id !== action.tabId);
-      if (remaining.length === 0) {
-        const tab = createTab();
-        return { ...state, tabs: [tab], activeTabId: tab.id };
-      }
       let activeTabId = state.activeTabId;
       if (activeTabId === action.tabId) {
-        const closedIdx = state.tabs.findIndex((t) => t.id === action.tabId);
-        activeTabId = remaining[Math.min(closedIdx, remaining.length - 1)].id;
+        if (remaining.length === 0) {
+          activeTabId = GAME_CONFIG_TAB_ID;
+        } else {
+          const closedIdx = state.tabs.findIndex((t) => t.id === action.tabId);
+          activeTabId = remaining[Math.min(closedIdx, remaining.length - 1)].id;
+        }
       }
       return { ...state, tabs: remaining, activeTabId };
     }
