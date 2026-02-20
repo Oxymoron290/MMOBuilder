@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/ProjectContext';
-import { NpcDef, NPC_STAT_FIELDS } from '../types';
+import { NpcDef, NPC_STAT_FIELDS, SpriteMapRef } from '../types';
 
 const STAT_LABELS: Record<string, string> = {
   level: 'Level',
@@ -23,6 +23,9 @@ export function NpcEditor({ initial, onSave, onCancel }: NpcEditorProps) {
   const { appState } = useApp();
   const [form, setForm] = useState<NpcDef>({ ...initial, inventory: [...initial.inventory] });
   const [inventoryInput, setInventoryInput] = useState('');
+  const [spriteMap, setSpriteMap] = useState<SpriteMapRef | undefined>(initial.spriteMap);
+
+  const configDir = appState.gameConfigPath?.replace(/\\/g, '/').replace(/\/[^/]+$/, '');
 
   const allItemIds: string[] = [];
   for (const tab of appState.tabs) {
@@ -33,6 +36,32 @@ export function NpcEditor({ initial, onSave, onCancel }: NpcEditorProps) {
 
   const handleChange = (field: keyof NpcDef, value: string | number | '') => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handlePortraitBrowse = async () => {
+    const filePath = await window.electronAPI.openFileDialog([
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg'] },
+    ]);
+    if (!filePath) return;
+    const fileName = filePath.replace(/\\/g, '/').split('/').pop() || '';
+    if (configDir) {
+      const dest = `${configDir}/${fileName}`.replace(/\//g, '\\');
+      const normalSrc = filePath.replace(/\\/g, '/');
+      if (normalSrc !== `${configDir}/${fileName}`) {
+        try { await window.electronAPI.copyFile(filePath, dest); } catch { /* already there */ }
+      }
+    }
+    setForm((prev) => ({ ...prev, portraitImage: fileName }));
+  };
+
+  const handleSpriteMapBrowse = async () => {
+    const filePath = await window.electronAPI.openFileDialog([
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg'] },
+    ]);
+    if (!filePath) return;
+    const fileName = filePath.replace(/\\/g, '/').split('/').pop() || '';
+    const baseName = fileName.replace(/\.[^.]+$/, '');
+    setSpriteMap({ name: baseName, fileName, category: 'weapon', configFile: `${baseName}.json` });
   };
 
   const handleStatChange = (field: string, value: string) => {
@@ -52,7 +81,9 @@ export function NpcEditor({ initial, onSave, onCancel }: NpcEditorProps) {
 
   const handleSave = () => {
     if (!form.name.trim()) { alert('NPC name is required.'); return; }
-    onSave({ ...form });
+    const npc = { ...form, spriteMap };
+    if (!spriteMap) delete npc.spriteMap;
+    onSave(npc);
   };
 
   return (
@@ -109,6 +140,34 @@ export function NpcEditor({ initial, onSave, onCancel }: NpcEditorProps) {
                 ))}
               </select>
             </label>
+          </div>
+
+          <div className="form-row">
+            <label>Portrait Image (optional)</label>
+            <div className="sprite-map-picker">
+              {form.portraitImage ? (
+                <span className="sprite-map-ref">
+                  {form.portraitImage}
+                  <button className="dynamic-list-remove" onClick={() => setForm((p) => ({ ...p, portraitImage: '' }))}>×</button>
+                </span>
+              ) : (
+                <button className="btn" onClick={handlePortraitBrowse}>Browse...</button>
+              )}
+            </div>
+          </div>
+
+          <div className="form-row">
+            <label>Sprite Map (optional)</label>
+            <div className="sprite-map-picker">
+              {spriteMap ? (
+                <span className="sprite-map-ref">
+                  {spriteMap.fileName}
+                  <button className="dynamic-list-remove" onClick={() => setSpriteMap(undefined)} title="Remove sprite map">×</button>
+                </span>
+              ) : (
+                <button className="btn" onClick={handleSpriteMapBrowse}>Browse...</button>
+              )}
+            </div>
           </div>
 
           <h4 className="bonus-heading">📊 Stats</h4>
