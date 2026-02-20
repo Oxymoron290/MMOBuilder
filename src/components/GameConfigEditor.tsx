@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { ClassRaceEditor } from './ClassRaceEditor';
 import { CityEditor } from './CityEditor';
+import { NpcEditor } from './NpcEditor';
 
 export function GameConfigEditor() {
   const { appState, appDispatch } = useApp();
@@ -15,6 +16,7 @@ export function GameConfigEditor() {
   const [editingClass, setEditingClass] = useState<{ index: number; data: ClassDef } | null>(null);
   const [editingRace, setEditingRace] = useState<{ index: number; data: RaceDef } | null>(null);
   const [editingCity, setEditingCity] = useState<{ index: number; data: CityDef } | null>(null);
+  const [editingNpc, setEditingNpc] = useState<{ index: number; data: NpcDef } | null>(null);
 
   const handleChange = (field: keyof GameConfig, value: string | number | '') => {
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { [field]: value } });
@@ -112,12 +114,24 @@ export function GameConfigEditor() {
 
   // ── NPCs ──
   const handleAddNpc = () => {
-    const npcs = [...gameConfig.npcs, { ...createDefaultNpcDef(), name: `NPC ${gameConfig.npcs.length + 1}` }];
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { npcs } });
+    setEditingNpc({ index: -1, data: createDefaultNpcDef() });
   };
 
-  const handleOpenNpc = (index: number) => {
-    appDispatch({ type: 'OPEN_NPC_TAB', index });
+  const handleEditNpc = (index: number) => {
+    const npc = gameConfig.npcs[index];
+    setEditingNpc({ index, data: { ...npc, inventory: [...npc.inventory] } });
+  };
+
+  const handleSaveNpc = (data: NpcDef) => {
+    if (!editingNpc) return;
+    const npcs = [...gameConfig.npcs];
+    if (editingNpc.index === -1) {
+      npcs.push(data);
+    } else {
+      npcs[editingNpc.index] = data;
+    }
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { npcs } });
+    setEditingNpc(null);
   };
 
   const handleRemoveNpc = (index: number) => {
@@ -125,10 +139,6 @@ export function GameConfigEditor() {
     if (!confirm(`Remove NPC "${npc.name}"?`)) return;
     const npcs = gameConfig.npcs.filter((_, i) => i !== index);
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { npcs } });
-    const tabId = `npc-${index}`;
-    if (appState.tabs.find((t) => t.id === tabId)) {
-      appDispatch({ type: 'CLOSE_TAB', tabId });
-    }
   };
 
   // ── Sprite Maps ──
@@ -578,7 +588,7 @@ export function GameConfigEditor() {
                     <span className="config-list-item-name">{npc.name}</span>
                     {npc.homeCityName && <span className="config-list-item-detail">{npc.homeCityName}</span>}
                   </div>
-                  <button className="btn" onClick={() => handleOpenNpc(i)}>Open</button>
+                  <button className="btn" onClick={() => handleEditNpc(i)}>Edit</button>
                   <button className="btn btn-danger" onClick={() => handleRemoveNpc(i)}>✕</button>
                 </div>
               ))}
@@ -609,6 +619,13 @@ export function GameConfigEditor() {
           initial={editingCity.data}
           onSave={handleSaveCity}
           onCancel={() => setEditingCity(null)}
+        />
+      )}
+      {editingNpc && (
+        <NpcEditor
+          initial={editingNpc.data}
+          onSave={handleSaveNpc}
+          onCancel={() => setEditingNpc(null)}
         />
       )}
     </div>
