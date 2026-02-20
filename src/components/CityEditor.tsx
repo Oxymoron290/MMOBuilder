@@ -10,7 +10,12 @@ interface CityEditorProps {
 
 export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
   const { appState } = useApp();
-  const [form, setForm] = useState<CityDef>({ ...initial, locations: initial.locations.map((l) => ({ ...l })) });
+  const [form, setForm] = useState<CityDef>({
+    ...initial,
+    description: initial.description || '',
+    ancestralRaces: [...(initial.ancestralRaces || [])],
+    locations: initial.locations.map((l) => ({ ...l })),
+  });
 
   const handleChange = (field: keyof CityDef, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -77,6 +82,45 @@ export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
                 <button className="btn" onClick={handleBannerBrowse}>Browse...</button>
               )}
             </div>
+          </div>
+
+          <div className="form-row">
+            <label>
+              Description
+              <textarea
+                value={form.description}
+                onChange={(e) => handleChange('description', e.target.value)}
+                placeholder="Describe this city..."
+                rows={3}
+              />
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>Ancestral Races</label>
+            <div className="dynamic-list-items">
+              {form.ancestralRaces.map((race, i) => (
+                <div key={i} className="dynamic-list-item">
+                  <span>{race}</span>
+                  <button className="dynamic-list-remove" onClick={() => setForm((p) => ({ ...p, ancestralRaces: p.ancestralRaces.filter((_, idx) => idx !== i) }))}>×</button>
+                </div>
+              ))}
+            </div>
+            <select
+              value=""
+              onChange={(e) => {
+                if (e.target.value && !form.ancestralRaces.includes(e.target.value)) {
+                  setForm((p) => ({ ...p, ancestralRaces: [...p.ancestralRaces, e.target.value] }));
+                }
+              }}
+              className="config-list-select"
+              style={{ marginTop: '4px' }}
+            >
+              <option value="">— Add race —</option>
+              {appState.gameConfig.races.filter((r) => !form.ancestralRaces.includes(r.name)).map((r, i) => (
+                <option key={i} value={r.name}>{r.name}</option>
+              ))}
+            </select>
           </div>
 
           <div className="config-section" style={{ borderTop: 'none', marginTop: '8px', paddingTop: 0 }}>

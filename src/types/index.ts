@@ -71,7 +71,9 @@ export interface LocationDef {
 
 export interface CityDef {
   name: string;
+  description: string;
   bannerImage: string;
+  ancestralRaces: string[];
   locations: LocationDef[];
 }
 
@@ -90,7 +92,7 @@ export interface NpcDef {
 }
 
 export function createDefaultCityDef(): CityDef {
-  return { name: '', bannerImage: '', locations: [] };
+  return { name: '', description: '', bannerImage: '', ancestralRaces: [], locations: [] };
 }
 
 export function createDefaultNpcDef(): NpcDef {

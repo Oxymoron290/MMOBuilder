@@ -282,7 +282,9 @@ export function GameConfigEditor() {
     if (config.cities.length > 0) {
       output.cities = config.cities.map((c) => {
         const city: Record<string, unknown> = { name: c.name };
+        if (c.description) city.description = c.description;
         if (c.bannerImage) city.bannerImage = c.bannerImage;
+        if (c.ancestralRaces && c.ancestralRaces.length > 0) city.ancestralRaces = c.ancestralRaces;
         if (c.locations.length > 0) city.locations = c.locations.map((l) => {
           const loc: Record<string, unknown> = { name: l.name, type: l.type };
           if (l.npcId) loc.npcId = l.npcId;
@@ -355,7 +357,9 @@ export function GameConfigEditor() {
         cities: Array.isArray(data.cities)
           ? data.cities.map((c: Record<string, unknown>) => ({
               name: (c.name as string) || '',
+              description: (c.description as string) || '',
               bannerImage: (c.bannerImage as string) || '',
+              ancestralRaces: Array.isArray(c.ancestralRaces) ? c.ancestralRaces as string[] : [],
               locations: Array.isArray(c.locations) ? (c.locations as Record<string, unknown>[]).map((l) => ({
                 name: (l.name as string) || '',
                 type: (l.type as string) || 'store',
@@ -544,6 +548,7 @@ export function GameConfigEditor() {
                 <span className="config-list-item-name">{city.name}</span>
                 <span className="config-list-item-detail">
                   {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
+                  {city.ancestralRaces.length > 0 && ` · ${city.ancestralRaces.join(', ')}`}
                 </span>
               </div>
               <button className="btn" onClick={() => handleEditCity(i)}>Edit</button>
