@@ -11,7 +11,7 @@ export interface SpriteMapRef {
   name: string;
   fileName: string;
   category: 'weapon' | 'armor';
-  jsonFileName: string;
+  configFile: string;
 }
 
 export interface ClassDef {
@@ -35,7 +35,7 @@ export interface GameConfig {
   statCap: number | '';
   classes: ClassDef[];
   races: RaceDef[];
-  spriteMaps: SpriteMapRef[];
+  inventoryItems: SpriteMapRef[];
   cities: CityDef[];
   npcs: NpcDef[];
 }
@@ -49,7 +49,7 @@ export function createDefaultGameConfig(): GameConfig {
     statCap: '',
     classes: [],
     races: [],
-    spriteMaps: [],
+    inventoryItems: [],
     cities: [],
     npcs: [],
   };

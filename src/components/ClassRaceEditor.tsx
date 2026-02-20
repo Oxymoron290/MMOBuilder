@@ -55,7 +55,7 @@ export function ClassRaceEditor({ mode, initial, onSave, onCancel }: ClassRaceEd
       name: baseName,
       fileName,
       category: 'weapon',
-      jsonFileName: `${baseName}.json`,
+      configFile: `${baseName}.json`,
     });
   };
 

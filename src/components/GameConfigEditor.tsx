@@ -153,23 +153,23 @@ export function GameConfigEditor() {
       name: baseName,
       fileName,
       category: 'weapon',
-      jsonFileName: `${baseName}.json`,
+      configFile: `${baseName}.json`,
     };
-    const spriteMaps = [...gameConfig.spriteMaps, ref];
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+    const inventoryItems = [...gameConfig.inventoryItems, ref];
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { inventoryItems } });
   };
 
   const handleRemoveSpriteMap = (index: number) => {
-    const map = gameConfig.spriteMaps[index];
+    const map = gameConfig.inventoryItems[index];
     if (!confirm(`Remove sprite map "${map.name}"?`)) return;
-    const spriteMaps = gameConfig.spriteMaps.filter((_, i) => i !== index);
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+    const inventoryItems = gameConfig.inventoryItems.filter((_, i) => i !== index);
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { inventoryItems } });
   };
 
   const handleChangeSpriteMapCategory = (index: number, category: 'weapon' | 'armor') => {
-    const spriteMaps = [...gameConfig.spriteMaps];
-    spriteMaps[index] = { ...spriteMaps[index], category };
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { spriteMaps } });
+    const inventoryItems = [...gameConfig.inventoryItems];
+    inventoryItems[index] = { ...inventoryItems[index], category };
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { inventoryItems } });
   };
 
   const handleOpenSpriteMap = async (ref: SpriteMapRef) => {
@@ -177,7 +177,7 @@ export function GameConfigEditor() {
     if (!configDir) return;
 
     const imgPath = `${configDir}/${ref.fileName}`.replace(/\//g, '\\');
-    const jsonPath = `${configDir}/${ref.jsonFileName}`.replace(/\//g, '\\');
+    const jsonPath = `${configDir}/${ref.configFile}`.replace(/\//g, '\\');
 
     let imageDataUrl = '';
     try {
@@ -269,7 +269,7 @@ export function GameConfigEditor() {
         return race;
       });
     }
-    if (config.spriteMaps.length > 0) output.spriteMaps = config.spriteMaps;
+    if (config.inventoryItems.length > 0) output.inventoryItems = config.inventoryItems;
     if (config.cities.length > 0) {
       output.cities = config.cities.map((c) => {
         const city: Record<string, unknown> = { name: c.name };
@@ -342,7 +342,7 @@ export function GameConfigEditor() {
               bonuses: (r.bonuses as Record<string, number>) || {},
             }))
           : [],
-        spriteMaps: Array.isArray(data.spriteMaps) ? data.spriteMaps : [],
+        inventoryItems: Array.isArray(data.inventoryItems) ? data.inventoryItems : [],
         cities: Array.isArray(data.cities)
           ? data.cities.map((c: Record<string, unknown>) => ({
               name: (c.name as string) || '',
@@ -455,10 +455,10 @@ export function GameConfigEditor() {
             <h4>🖼️ Sprite Maps</h4>
             <button className="btn" onClick={handleAddSpriteMap}>+ Add Sprite Map</button>
           </div>
-          {gameConfig.spriteMaps.length === 0 && (
+          {gameConfig.inventoryItems.length === 0 && (
             <p className="placeholder-text">No sprite maps added yet.</p>
           )}
-          {gameConfig.spriteMaps.map((ref, i) => (
+          {gameConfig.inventoryItems.map((ref, i) => (
             <div key={i} className="config-list-item">
               <div className="config-list-item-info">
                 <span className="config-list-item-name">{ref.name}</span>
