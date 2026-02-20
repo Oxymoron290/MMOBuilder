@@ -1,21 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/ProjectContext';
 import { CityDef, LocationDef, LOCATION_TYPES } from '../types';
 
 interface CityEditorProps {
-  cityIndex: number;
+  initial: CityDef;
+  onSave: (city: CityDef) => void;
+  onCancel: () => void;
 }
 
-export function CityEditor({ cityIndex }: CityEditorProps) {
-  const { appState, appDispatch } = useApp();
-  const city = appState.gameConfig.cities[cityIndex];
-  const [form, setForm] = useState<CityDef>(city ? { ...city, locations: city.locations.map((l) => ({ ...l })) } : { name: '', bannerImage: '', locations: [] });
-
-  useEffect(() => {
-    if (city) setForm({ ...city, locations: city.locations.map((l) => ({ ...l })) });
-  }, [cityIndex]);
-
-  if (!city) return <div className="game-config-container"><p className="placeholder-text">City not found.</p></div>;
+export function CityEditor({ initial, onSave, onCancel }: CityEditorProps) {
+  const { appState } = useApp();
+  const [form, setForm] = useState<CityDef>({ ...initial, locations: initial.locations.map((l) => ({ ...l })) });
 
   const handleChange = (field: keyof CityDef, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -54,29 +49,19 @@ export function CityEditor({ cityIndex }: CityEditorProps) {
 
   const handleSave = () => {
     if (!form.name.trim()) { alert('City name is required.'); return; }
-    const cities = [...appState.gameConfig.cities];
-    cities[cityIndex] = { ...form, locations: form.locations.filter((l) => l.name.trim()) };
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
-    // Update tab label
-    const tabId = `city-${cityIndex}`;
-    const tab = appState.tabs.find((t) => t.id === tabId);
-    if (tab) {
-      const tabs = appState.tabs.map((t) => t.id === tabId ? { ...t, label: `🏙️ ${form.name}` } : t);
-      // We dispatch via UPDATE_GAME_CONFIG which already sets dirty; update tabs through a workaround
-      // Actually tabs are in appState but we can't set them directly. The label will update on next open.
-    }
+    onSave({ ...form, locations: form.locations.filter((l) => l.name.trim()) });
   };
 
   return (
-    <div className="game-config-container">
-      <div className="game-config-editor">
-        <h3>🏙️ City Editor</h3>
+    <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="modal-content modal-large">
+        <h3>🏙️ Edit City</h3>
 
-        <div className="config-form">
+        <div className="modal-body">
           <div className="form-row">
             <label>
               City Name
-              <input type="text" value={form.name} onChange={(e) => handleChange('name', e.target.value)} />
+              <input type="text" value={form.name} onChange={(e) => handleChange('name', e.target.value)} autoFocus />
             </label>
           </div>
 
@@ -94,7 +79,7 @@ export function CityEditor({ cityIndex }: CityEditorProps) {
             </div>
           </div>
 
-          <div className="config-section">
+          <div className="config-section" style={{ borderTop: 'none', marginTop: '8px', paddingTop: 0 }}>
             <div className="config-section-header">
               <h4>📍 Locations</h4>
               <button className="btn" onClick={handleAddLocation}>+ Add Location</button>
@@ -134,8 +119,9 @@ export function CityEditor({ cityIndex }: CityEditorProps) {
           </div>
         </div>
 
-        <div className="editor-actions">
-          <button className="btn btn-primary" onClick={handleSave}>💾 Save City</button>
+        <div className="modal-actions">
+          <button className="btn" onClick={onCancel}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave}>Save City</button>
         </div>
       </div>
     </div>

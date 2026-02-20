@@ -171,7 +171,6 @@ type AppAction =
   | { type: 'SET_GAME_CONFIG_PATH'; path: string | null }
   | { type: 'SET_GAME_CONFIG_DIRTY'; dirty: boolean }
   | { type: 'OPEN_SPRITE_MAP_TAB'; project: SpriteMapProject; imageDataUrl: string; imagePath: string; jsonPath: string }
-  | { type: 'OPEN_CITY_TAB'; index: number }
   | { type: 'OPEN_NPC_TAB'; index: number };
 
 let nextTabId = 1;
@@ -256,17 +255,6 @@ function appReducer(state: AppState, action: AppAction): AppState {
       };
       newTab.label = action.project.id || 'Untitled';
       return { ...state, tabs: [...state.tabs, newTab], activeTabId: newTab.id };
-    }
-    case 'OPEN_CITY_TAB': {
-      const cityTabId = `city-${action.index}`;
-      const existingCity = state.tabs.find((t) => t.id === cityTabId);
-      if (existingCity) return { ...state, activeTabId: cityTabId };
-      const cityTab: TabState = {
-        id: cityTabId,
-        label: `🏙️ ${state.gameConfig.cities[action.index]?.name || 'City'}`,
-        projectState: { ...initialProjectState },
-      };
-      return { ...state, tabs: [...state.tabs, cityTab], activeTabId: cityTabId };
     }
     case 'OPEN_NPC_TAB': {
       const npcTabId = `npc-${action.index}`;

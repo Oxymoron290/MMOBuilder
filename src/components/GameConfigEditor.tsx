@@ -6,6 +6,7 @@ import {
   ClassDef, RaceDef, SpriteMapRef, SpriteMapProject, ItemDefinition, CityDef, NpcDef,
 } from '../types';
 import { ClassRaceEditor } from './ClassRaceEditor';
+import { CityEditor } from './CityEditor';
 
 export function GameConfigEditor() {
   const { appState, appDispatch } = useApp();
@@ -13,6 +14,7 @@ export function GameConfigEditor() {
   const [saveStatus, setSaveStatus] = useState('');
   const [editingClass, setEditingClass] = useState<{ index: number; data: ClassDef } | null>(null);
   const [editingRace, setEditingRace] = useState<{ index: number; data: RaceDef } | null>(null);
+  const [editingCity, setEditingCity] = useState<{ index: number; data: CityDef } | null>(null);
 
   const handleChange = (field: keyof GameConfig, value: string | number | '') => {
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { [field]: value } });
@@ -81,12 +83,24 @@ export function GameConfigEditor() {
 
   // ── Cities ──
   const handleAddCity = () => {
-    const cities = [...gameConfig.cities, { ...createDefaultCityDef(), name: `City ${gameConfig.cities.length + 1}` }];
-    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
+    setEditingCity({ index: -1, data: createDefaultCityDef() });
   };
 
-  const handleOpenCity = (index: number) => {
-    appDispatch({ type: 'OPEN_CITY_TAB', index });
+  const handleEditCity = (index: number) => {
+    const city = gameConfig.cities[index];
+    setEditingCity({ index, data: { ...city, locations: city.locations.map((l) => ({ ...l })) } });
+  };
+
+  const handleSaveCity = (data: CityDef) => {
+    if (!editingCity) return;
+    const cities = [...gameConfig.cities];
+    if (editingCity.index === -1) {
+      cities.push(data);
+    } else {
+      cities[editingCity.index] = data;
+    }
+    appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
+    setEditingCity(null);
   };
 
   const handleRemoveCity = (index: number) => {
@@ -94,11 +108,6 @@ export function GameConfigEditor() {
     if (!confirm(`Remove city "${city.name}"?`)) return;
     const cities = gameConfig.cities.filter((_, i) => i !== index);
     appDispatch({ type: 'UPDATE_GAME_CONFIG', updates: { cities } });
-    // Close tab if open
-    const tabId = `city-${index}`;
-    if (appState.tabs.find((t) => t.id === tabId)) {
-      appDispatch({ type: 'CLOSE_TAB', tabId });
-    }
   };
 
   // ── NPCs ──
@@ -537,7 +546,7 @@ export function GameConfigEditor() {
                   {city.locations.length} location{city.locations.length !== 1 ? 's' : ''}
                 </span>
               </div>
-              <button className="btn" onClick={() => handleOpenCity(i)}>Open</button>
+              <button className="btn" onClick={() => handleEditCity(i)}>Edit</button>
               <button className="btn btn-danger" onClick={() => handleRemoveCity(i)}>✕</button>
             </div>
           ))}
@@ -580,6 +589,13 @@ export function GameConfigEditor() {
           initial={editingRace.data}
           onSave={handleSaveRace}
           onCancel={() => setEditingRace(null)}
+        />
+      )}
+      {editingCity && (
+        <CityEditor
+          initial={editingCity.data}
+          onSave={handleSaveCity}
+          onCancel={() => setEditingCity(null)}
         />
       )}
     </div>
