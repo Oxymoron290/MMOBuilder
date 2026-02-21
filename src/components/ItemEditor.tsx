@@ -22,8 +22,8 @@ const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 
 ];
 
 const ARMOR_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
-  { key: 'defence1', label: 'Defence 1', type: 'text' },
-  { key: 'defence2', label: 'Defence 2', type: 'text' },
+  { key: 'defence1', label: 'Defence', type: 'text' },
+  { key: 'defence2', label: 'HP Bonus', type: 'text' },
   { key: 'lvl_req', label: 'Level Requirement', type: 'text' },
 ];
 
