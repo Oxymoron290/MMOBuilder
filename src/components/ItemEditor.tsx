@@ -24,13 +24,13 @@ const WEAPON_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 
 const ARMOR_FIELDS: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'defence1', label: 'Defence 1', type: 'text' },
   { key: 'defence2', label: 'Defence 2', type: 'text' },
-  { key: 'def_req', label: 'Defence Req', type: 'text' },
   { key: 'lvl_req', label: 'Level Requirement', type: 'text' },
 ];
 
 const ITEM_FIELDS_REQ: { key: keyof ItemDefinition; label: string; type: 'text' | 'number' }[] = [
   { key: 'str_req', label: 'Strength Req', type: 'text' },
   { key: 'agil_req', label: 'Agility Req', type: 'text' },
+  { key: 'def_req', label: 'Defence Req', type: 'text' },
   { key: 'dex_req', label: 'Dexterity Req', type: 'text' },
   { key: 'int_req', label: 'Intelligence Req', type: 'text' },
   { key: 'wis_req', label: 'Wisdom Req', type: 'text' },
@@ -372,7 +372,7 @@ export function ItemEditor() {
             </label>
           </div>
         ))}
-        {ITEM_FIELDS_REQ.map(({ key, label, type }) => (
+        {ITEM_FIELDS_REQ.filter(({ key }) => key !== 'def_req' || project.category === 'armor').map(({ key, label, type }) => (
           <div className="form-row" key={key}>
             <label>
               {label}
