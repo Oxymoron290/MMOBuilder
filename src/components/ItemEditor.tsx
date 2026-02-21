@@ -73,6 +73,7 @@ export function ItemEditor() {
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(false);
   const prevFrameRef = useRef<number | null>(null);
+  const prevProjectIdRef = useRef<string>(project.id);
 
   // Check if AI is configured
   useEffect(() => {
@@ -98,9 +99,12 @@ export function ItemEditor() {
 
   // Save draft of previous frame and load new frame (draft or saved or default)
   useEffect(() => {
-    // Save current form as draft for the previous frame only if it differs from saved
-    // Skip draft save when deselecting (null) to avoid stale drafts during paste operations
-    if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex && selectedFrameIndex !== null && selectedFrameIndex >= 0) {
+    // When switching tabs (project changed), skip draft save to avoid cross-tab contamination
+    if (prevProjectIdRef.current !== project.id) {
+      prevProjectIdRef.current = project.id;
+      prevFrameRef.current = selectedFrameIndex;
+    } else if (prevFrameRef.current !== null && prevFrameRef.current !== selectedFrameIndex && selectedFrameIndex !== null && selectedFrameIndex >= 0) {
+      // Save current form as draft for the previous frame only if it differs from saved
       const prevSaved = project.items.find((i) => i.frameIndex === prevFrameRef.current);
       const prevDefault = createDefaultItem(project.id, prevFrameRef.current!);
       const baseline = { ...prevDefault, ...(prevSaved || {}) };
@@ -122,7 +126,7 @@ export function ItemEditor() {
     setFormData(loaded);
     setAiError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFrameIndex]);
+  }, [selectedFrameIndex, project.id]);
 
   const handleAutoFill = useCallback(async () => {
     if (selectedFrameIndex === null || !imageDataUrl) return;
