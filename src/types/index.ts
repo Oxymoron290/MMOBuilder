@@ -137,6 +137,7 @@ export interface ItemDefinition {
   damage2: string;
   defence1: string;
   defence2: string;
+  def_req: string;
   agil_req: string;
   str_req: string;
   dex_req: string;
@@ -175,6 +176,7 @@ export function createDefaultItem(atlas: string, frameIndex: number): ItemDefini
     damage2: '',
     defence1: '',
     defence2: '',
+    def_req: '',
     agil_req: '',
     str_req: '',
     dex_req: '',
